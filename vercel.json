@@ -1,11 +1,5 @@
 {
   "version": 2,
-  "functions": {
-    "api/index.ts": {
-      "runtime": "nodejs22.x",
-      "maxDuration": 10
-    }
-  },
   "builds": [{ "src": "dist/lambda.js", "use": "@vercel/node" }],
   "routes": [{ "src": "/(.*)", "dest": "/dist/lambda.js" }]
 }
