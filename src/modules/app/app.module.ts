@@ -4,14 +4,14 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../user/user.module';
 import { AppService } from './app.service';
 import { RolesGuard } from '../auth/guards/role.guard';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 
 @Module({
   imports: [
@@ -20,7 +20,7 @@ import { join } from 'path';
     MongooseModule.forRootAsync({ useClass: AppService }),
     JwtModule.register({ secret: process.env.JWT_SECRET }),
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', '..', '..', 'node_modules', 'swagger-ui-dist'),
+      rootPath: join(process.cwd(), 'swagger-ui-dist'),
       serveRoot: '/docs',
     }),
     AuthModule,
