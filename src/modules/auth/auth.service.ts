@@ -8,7 +8,7 @@ import moment from 'moment';
 import { LoginDto } from './dtos/login.dto';
 import { UserService } from '../user/user.service';
 import { AuthResponse } from './interfaces/auth-response.interface';
-import { User } from 'src/core/schemas/user.schema';
+import { User } from '../../core/schemas/user.schema';
 
 @Injectable()
 export class AuthService {

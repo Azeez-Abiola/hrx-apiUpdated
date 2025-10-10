@@ -2,9 +2,9 @@ import { IsBoolean, IsEnum, IsNotEmptyObject, IsStrongPassword, ValidateNested }
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
-import { UserRole } from 'src/core/enums/user-role.enum';
-import { Match } from 'src/modules/auth/decorators/match.decorator';
-import { NotificationChannelDto } from 'src/modules/user/dtos/notification-channel.dto';
+import { UserRole } from '../../../core/enums/user-role.enum';
+import { Match } from '../../auth/decorators/match.decorator';
+import { NotificationChannelDto } from '../../user/dtos/notification-channel.dto';
 
 export class UpdateSecurityDto {
   @IsEnum(UserRole, { message: 'Invalid Account Role Provided' })

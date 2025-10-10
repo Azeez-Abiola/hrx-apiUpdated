@@ -3,14 +3,13 @@ import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } f
 
 import mongoose from 'mongoose';
 
-import { UserService } from 'src/modules/user/user.service';
-import { CreateUserDto } from 'src/modules/user/dtos/create-user.dto';
+import { UserService } from '../user/user.service';
+import { CreateUserDto } from '../user/dtos/create-user.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
+import { Roles } from '../auth/decorators/role.decorator';
 
-import { UserRole } from 'src/core/enums/user-role.enum';
-import { ObjectIdPipe } from 'src/core/pipes/object-id.pipe';
-
-import { Roles } from 'src/modules/auth/decorators/role.decorator';
+import { UserRole } from '../../core/enums/user-role.enum';
+import { ObjectIdPipe } from '../../core/pipes/object-id.pipe';
 
 @ApiTags('user')
 @ApiBearerAuth('x-api-token')

@@ -4,11 +4,10 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SecuritySchemeObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 
 import { AppModule } from './modules/app/app.module';
 import { WinstonLogger } from './core/services/logger.service';
-
-import { SecuritySchemeObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import { HttpExceptionFilter } from './core/filters/exception.filter';
 
 function setupSwagger(app: NestExpressApplication) {

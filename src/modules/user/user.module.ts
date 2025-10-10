@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
 
-import { User, UserSchema } from 'src/core/schemas/user.schema';
+import { User, UserSchema } from '../../core/schemas/user.schema';
 import { UserService } from './user.service';
 import { UserController } from './user.controller';
 

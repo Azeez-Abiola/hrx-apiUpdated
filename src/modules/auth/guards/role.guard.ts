@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 
 import { Roles } from '../decorators/role.decorator';
-import { User } from 'src/core/schemas/user.schema';
+import { User } from '../../../core/schemas/user.schema';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
