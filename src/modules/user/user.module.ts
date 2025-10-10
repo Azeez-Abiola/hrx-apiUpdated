@@ -1,0 +1,40 @@
+import { Module } from '@nestjs/common';
+import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
+import { Connection } from 'mongoose';
+
+import { User, UserSchema } from 'src/core/schemas/user.schema';
+import { UserService } from './user.service';
+import { UserController } from './user.controller';
+
+@Module({
+  imports: [
+    MongooseModule.forFeatureAsync([
+      {
+        name: User.name,
+        useFactory: (userConnection: Connection) => {
+          const schema = UserSchema;
+
+          schema.pre('save', async function (next) {
+            if (this.isNew) {
+              try {
+                const count = await userConnection.models.User.countDocuments();
+                this.employeeId = 'ID-' + (count + 1).toString().padStart(6, '0');
+              } catch (error) {
+                next(error);
+              }
+            }
+
+            next();
+          });
+
+          return schema;
+        },
+        inject: [getConnectionToken()],
+      },
+    ]),
+  ],
+  controllers: [UserController],
+  providers: [UserService],
+  exports: [UserService],
+})
+export class UsersModule {}
