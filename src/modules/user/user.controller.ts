@@ -1,5 +1,5 @@
 import { Body, Controller, Param, Post, Put } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 
 import mongoose from 'mongoose';
 
@@ -13,6 +13,7 @@ import { ObjectIdPipe } from 'src/core/pipes/object-id.pipe';
 import { Roles } from 'src/modules/auth/decorators/role.decorator';
 
 @ApiTags('user')
+@ApiBearerAuth('x-api-token')
 @Controller('users')
 export class UserController {
   constructor(private readonly userService: UserService) {}

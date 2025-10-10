@@ -2,7 +2,6 @@ import type { Request } from 'express';
 
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException, Logger } from '@nestjs/common';
 import { AuthService } from '../auth.service';
-import { User } from 'src/core/schemas/user.schema';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { Reflector } from '@nestjs/core';
 
@@ -30,7 +29,7 @@ export class AuthGuard implements CanActivate {
     }
 
     try {
-      request.user = (await this.authService.verifyAccessToken(token)) as unknown as User;
+      request.user = await this.authService.verifyAccessToken(token);
     } catch (error) {
       this.logger.error('Failed to validate token: ' + error);
 
@@ -40,7 +39,8 @@ export class AuthGuard implements CanActivate {
     return true;
   }
 
-  private extractTokenFromHeader(request: Request): string | undefined {
-    return request.header('x-api-token');
+  private extractTokenFromHeader({ headers: { authorization } }: Request): string | undefined {
+    const [type, token] = authorization?.split(' ') ?? [];
+    return type?.toLowerCase() === 'bearer' ? token : undefined;
   }
 }

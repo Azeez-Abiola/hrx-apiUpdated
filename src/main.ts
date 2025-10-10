@@ -7,14 +7,31 @@ import { AppModule } from './modules/app/app.module';
 import { WinstonLogger } from './core/services/logger.service';
 
 import helmet from 'helmet';
+import { SecuritySchemeObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
+import { HttpExceptionFilter } from './core/filters/exception.filter';
 
 function configure(app: NestExpressApplication) {
-  const config = new DocumentBuilder().setTitle('HRX').setDescription('HRX Api').setVersion('1.0').build();
+  const securityScheme: SecuritySchemeObject = {
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT',
+    name: 'Authorization',
+    in: 'header',
+  };
+
+  const config = new DocumentBuilder()
+    .setTitle('HRX')
+    .setDescription('HRX Api')
+    .setVersion('1.0')
+    .addBearerAuth(securityScheme, 'x-api-token')
+    .build();
+
   const documentFactory = () => SwaggerModule.createDocument(app, config);
 
   SwaggerModule.setup('api', app, documentFactory);
 
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
+  app.useGlobalFilters(new HttpExceptionFilter());
   app.setGlobalPrefix('/api');
 
   app.enableCors();

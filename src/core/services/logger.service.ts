@@ -17,17 +17,21 @@ export class WinstonLogger implements LoggerService {
         winston.format.printf((info) => `[${info.timestamp as string}]:[${info.level}]:[${info.message as string}]`),
       ),
       defaultMeta: { service: 'hrx-api' },
-      transports: [
-        new winston.transports.DailyRotateFile({
-          level: 'info',
-          filename: 'src/logs/hrx-api-%DATE%.log',
-          datePattern: 'YYYY-MM-DD',
-          zippedArchive: true,
-          maxSize: '20m',
-          maxFiles: '14d',
-        }),
-      ],
+      transports: [new winston.transports.Console()],
     });
+
+    if (process.env.NODE_ENV === 'development') {
+      const rotateFileTransport = new winston.transports.DailyRotateFile({
+        level: 'info',
+        filename: 'src/logs/hrx-api-%DATE%.log',
+        datePattern: 'YYYY-MM-DD',
+        zippedArchive: true,
+        maxSize: '20m',
+        maxFiles: '14d',
+      });
+
+      this.logger.add(rotateFileTransport);
+    }
   }
 
   log(message: string) {

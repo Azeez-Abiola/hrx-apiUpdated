@@ -116,3 +116,11 @@ export type UserDocumentOverride = {
 export type UserDocument = HydratedDocument<User, UserDocumentOverride>;
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+UserSchema.methods.validatePassword = async function (this: UserDocument, password: string): Promise<boolean> {
+  return bcrypt.compare(password, this.password!);
+};
+
+UserSchema.methods.validateRefreshToken = async function (this: UserDocument, refreshToken: string): Promise<boolean> {
+  return bcrypt.compare(refreshToken, this.refreshToken!);
+};

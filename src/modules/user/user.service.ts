@@ -8,7 +8,6 @@ import { CreateUserDto } from 'src/modules/user/dtos/create-user.dto';
 
 import { User } from 'src/core/schemas/user.schema';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
-import { NotificationDetailsType } from 'src/core/enums/notification-details.enum';
 
 @Injectable()
 export class UserService {
@@ -20,7 +19,7 @@ export class UserService {
   }
 
   async createUser(createUserDto: CreateUserDto): Promise<User> {
-    const [firstName, middleName] = createUserDto.otherNames.split(' ');
+    const [firstName, middleName = ''] = createUserDto.otherNames.split(' ');
 
     const payload: Partial<User> = {
       firstName,
@@ -30,7 +29,7 @@ export class UserService {
       email: createUserDto.email,
       phone: createUserDto.phoneNumber,
       dateOfBirth: createUserDto.dateOfBirth,
-      role: UserRole.Admin,
+      role: UserRole.User,
       address: {
         address: createUserDto.homeAddress,
         city: '',
@@ -53,11 +52,12 @@ export class UserService {
       password: await this.generateHashedPassword(updateSecurityDto.password),
       role: updateSecurityDto.accountRole,
       notificationDetails: {
-        general: NotificationDetailsType.Email,
-        others: NotificationDetailsType.Email,
-        comments: NotificationDetailsType.Email,
-        tags: NotificationDetailsType.Email,
-        reminders: NotificationDetailsType.Email,
+        general: { email: true, inApp: true },
+        others: { email: true, inApp: true },
+        comments: { email: true, inApp: true },
+        tags: { email: true, inApp: true },
+        reminders: { email: true, inApp: true },
+        auth: { email: true, inApp: true },
       },
     };
 

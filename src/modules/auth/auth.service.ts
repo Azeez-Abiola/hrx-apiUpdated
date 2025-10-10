@@ -21,14 +21,14 @@ export class AuthService {
   ) {}
 
   async generateTokens(user: User): Promise<AuthResponse> {
-    const accessSecret = this.configService.get<string>('ACCESS_SECRET');
+    const accessSecret = this.configService.get<string>('JWT_SECRET');
     const refreshSecret = this.configService.get<string>('REFRESH_SECRET');
 
     if (!accessSecret || !refreshSecret) {
       throw new HttpException('JWT secret keys not configured', HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
-    const auth = pick(user.toObject(), ['_id', 'firstName', 'lastName', 'email', 'phoneNumber']);
+    const auth = pick(user.toObject(), ['_id', 'firstName', 'lastName', 'email', 'phoneNumber', 'role']);
 
     const accessToken = await this.jwtService.signAsync(user.toObject<User>(), {
       secret: accessSecret,
@@ -96,13 +96,13 @@ export class AuthService {
     });
   }
 
-  verifyAccessToken(accessToken: string) {
+  verifyAccessToken<T>(accessToken: string) {
     const accessSecret = this.configService.get<string>('JWT_SECRET');
 
     if (!accessSecret) {
       throw new Error('JWT Secret not found!');
     }
 
-    return this.jwtService.verifyAsync(accessToken, { secret: accessSecret });
+    return this.jwtService.verifyAsync(accessToken, { secret: accessSecret }) as T;
   }
 }

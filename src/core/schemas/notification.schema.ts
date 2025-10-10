@@ -1,50 +1,37 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, HydratedDocument } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 
-import { NotificationDetailsType } from '../enums/notification-details.enum';
+import { NotificationChannel, NotificationChannelSchema } from './notification-channel.schema';
 
 @Schema()
 export class NotificationDetails {
-  @Prop({
-    type: String,
-    required: true,
-    default: NotificationDetailsType.Email,
-    enum: [NotificationDetailsType.Email, NotificationDetailsType.InApp, NotificationDetailsType.None],
-  })
-  general: number;
+  @Prop({ type: NotificationChannelSchema })
+  general: NotificationChannel;
 
-  @Prop({
-    type: String,
-    required: true,
-    default: NotificationDetailsType.Email,
-    enum: [NotificationDetailsType.Email, NotificationDetailsType.InApp, NotificationDetailsType.None],
-  })
-  comments: number;
+  @Prop({ type: NotificationChannelSchema })
+  comments: NotificationChannel;
 
-  @Prop({
-    type: String,
-    required: true,
-    default: NotificationDetailsType.Email,
-    enum: [NotificationDetailsType.Email, NotificationDetailsType.InApp, NotificationDetailsType.None],
-  })
-  tags: number;
+  @Prop({ type: NotificationChannelSchema })
+  tags: NotificationChannel;
 
-  @Prop({
-    type: String,
-    required: true,
-    default: NotificationDetailsType.Email,
-    enum: [NotificationDetailsType.Email, NotificationDetailsType.InApp, NotificationDetailsType.None],
-  })
-  reminders: number;
+  @Prop({ type: NotificationChannelSchema })
+  reminders: NotificationChannel;
 
-  @Prop({
-    type: String,
-    required: true,
-    default: NotificationDetailsType.Email,
-    enum: [NotificationDetailsType.Email, NotificationDetailsType.InApp, NotificationDetailsType.None],
-  })
-  others: number;
+  @Prop({ type: NotificationChannelSchema })
+  auth: NotificationChannel;
+
+  @Prop({ type: NotificationChannelSchema })
+  others: NotificationChannel;
 }
+
+export type UserDocumentOverride = {
+  general: Types.Subdocument<Types.ObjectId> & NotificationChannel;
+  comments: Types.Subdocument<Types.ObjectId> & NotificationChannel;
+  tags: Types.Subdocument<Types.ObjectId> & NotificationChannel;
+  reminders: Types.Subdocument<Types.ObjectId> & NotificationChannel;
+  auth: Types.Subdocument<Types.ObjectId> & NotificationChannel;
+  others: Types.Subdocument<Types.ObjectId> & NotificationChannel;
+};
 
 export type NotificationDetailsDocument = HydratedDocument<NotificationDetails>;
 
