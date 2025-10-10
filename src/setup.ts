@@ -28,8 +28,8 @@ function setupSwagger(app: NestExpressApplication) {
 
   const documentFactory = () => SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, documentFactory, {
-    customJs: ['docs/swagger-ui-bundle.js', 'docs/swagger-ui-standalone-preset.js'],
-    customCssUrl: ['docs/swagger-ui.css'],
+    customJs: ['/docs/swagger-ui-bundle.js', '/docs/swagger-ui-standalone-preset.js'],
+    customCssUrl: ['/docs/swagger-ui.css'],
   });
 }
 
