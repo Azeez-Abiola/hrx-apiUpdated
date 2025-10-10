@@ -20,7 +20,7 @@ import { join } from 'path';
     MongooseModule.forRootAsync({ useClass: AppService }),
     JwtModule.register({ secret: process.env.JWT_SECRET }),
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', 'node_modules', 'swagger-ui-dist'),
+      rootPath: join(__dirname, '..', '..', '..', 'node_modules', 'swagger-ui-dist'),
       serveRoot: '/docs',
     }),
     AuthModule,
