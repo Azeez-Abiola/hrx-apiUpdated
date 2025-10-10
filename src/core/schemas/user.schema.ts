@@ -68,6 +68,12 @@ export class User extends Document {
   @Prop({ type: Date, required: false })
   refreshTokenExpiryDate?: Date;
 
+  @Prop({ default: true })
+  isActive?: boolean;
+
+  @Prop({ type: [String], default: [] })
+  socialLinks: string[];
+
   @Prop(AddressSchema)
   address: Address;
 
@@ -91,9 +97,6 @@ export class User extends Document {
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'User' })
   lineManager?: User;
-
-  @Prop({ default: true })
-  isActive?: boolean;
 
   validatePassword(password: string): Promise<boolean> {
     return bcrypt.compare(password, this.password!);

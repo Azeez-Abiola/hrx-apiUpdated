@@ -43,6 +43,7 @@ export class UserService {
         state: createUserDto.stateOfOrigin,
         placeOfBirth: '',
       },
+      socialLinks: createUserDto.socialLinks,
     };
 
     return this.userModel.create(payload);
@@ -60,6 +61,33 @@ export class UserService {
       message: 'Employee deactivated successfully!',
       data: { _id: user._id },
     };
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return this.userModel.find().exec();
+  }
+
+  async getOneUserById(userId: mongoose.Types.ObjectId): Promise<User> {
+    const user = await this.userModel.findById(userId).select('-password -refreshToken -refreshTokenExpiryDate').exec();
+
+    if (!user) {
+      throw new NotFoundException('The given user does not exist');
+    }
+
+    return user;
+  }
+
+  async getOneUserByEmail(email: string): Promise<User | null> {
+    return this.userModel.findOne({ email }).exec();
+  }
+
+  async getUserByRefreshToken(refreshToken: string): Promise<User | null> {
+    const filters = {
+      refreshToken,
+      refreshTokenExpiryDate: { $gt: new Date() },
+    };
+
+    return this.userModel.findOne(filters).exec();
   }
 
   async updateSecurityDetails(userId: mongoose.Types.ObjectId, updateSecurityDto: UpdateSecurityDto): Promise<ApiResponse<Partial<User>>> {
@@ -88,22 +116,5 @@ export class UserService {
       message: 'Security details updated successfully!',
       data: { _id: user._id },
     };
-  }
-
-  async getAllUsers(): Promise<User[]> {
-    return this.userModel.find().exec();
-  }
-
-  async getOneUserByEmail(email: string): Promise<User | null> {
-    return this.userModel.findOne({ email }).exec();
-  }
-
-  async getUserByRefreshToken(refreshToken: string): Promise<User | null> {
-    const filters = {
-      refreshToken,
-      refreshTokenExpiryDate: { $gt: new Date() },
-    };
-
-    return this.userModel.findOne(filters).exec();
   }
 }

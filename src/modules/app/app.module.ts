@@ -20,7 +20,7 @@ import { RolesGuard } from '../auth/guards/role.guard';
     MongooseModule.forRootAsync({ useClass: AppService }),
     JwtModule.register({ secret: process.env.JWT_SECRET }),
     ServeStaticModule.forRoot({
-      rootPath: join(process.cwd(), 'swagger-ui-dist'),
+      rootPath: join(__dirname, '..', '..', '..', 'node_modules', 'swagger-ui-dist'),
       serveRoot: '/docs',
     }),
     AuthModule,

@@ -1,4 +1,4 @@
-import { IsDate, IsEmail, IsEnum, IsPhoneNumber, IsString, MaxDate } from 'class-validator';
+import { ArrayUnique, IsArray, IsDate, IsEmail, IsEnum, IsPhoneNumber, IsString, MaxDate } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { Gender } from '../../../core/enums/gender.enum';
@@ -48,4 +48,10 @@ export class CreateUserDto {
   @IsString()
   @ApiProperty({ type: String, description: 'State of Origin', example: 'Lagos' })
   stateOfOrigin: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayUnique()
+  @ApiProperty({ type: Array, description: 'Social Links', example: ['twitter.com/marcel'] })
+  socialLinks: string[];
 }
