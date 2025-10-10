@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { Gender } from 'src/core/enums/gender.enum';
 
-import * as moment from 'moment';
+import moment from 'moment';
 
 export class CreateUserDto {
   @IsString()

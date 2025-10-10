@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { pick } from 'lodash';
 
-import * as moment from 'moment';
+import moment from 'moment';
 
 import { LoginDto } from './dtos/login.dto';
 import { UserService } from '../user/user.service';
