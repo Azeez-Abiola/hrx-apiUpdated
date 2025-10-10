@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
-import { Connection } from 'mongoose';
+import { CallbackError, Connection } from 'mongoose';
 
 import { User, UserSchema } from '../../core/schemas/user.schema';
 import { UserService } from './user.service';
@@ -20,7 +20,7 @@ import { UserController } from './user.controller';
                 const count = await userConnection.models.User.countDocuments();
                 this.employeeId = 'ID-' + (count + 1).toString().padStart(6, '0');
               } catch (error) {
-                next(error);
+                next(<CallbackError>error);
               }
             }
 
