@@ -1,7 +1,7 @@
 import mongoose, { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 
 import { UserRole } from '../../core/enums/user-role.enum';
@@ -21,6 +21,14 @@ export class UserService {
   }
 
   async createUser(createUserDto: CreateUserDto): Promise<User> {
+    const user = await this.userModel.findOne({
+      $or: [{ email: createUserDto.email }, { phone: createUserDto.phoneNumber }],
+    });
+
+    if (user) {
+      throw new HttpException('A user with the given email/phone number already exists', HttpStatus.BAD_REQUEST);
+    }
+
     const [firstName, middleName = ''] = createUserDto.otherNames.split(' ');
 
     const payload: Partial<User> = {
