@@ -27,7 +27,10 @@ function setupSwagger(app: NestExpressApplication) {
     .build();
 
   const documentFactory = () => SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, documentFactory);
+  SwaggerModule.setup('docs', app, documentFactory, {
+    customJs: ['https://unpkg.com/swagger-ui-dist/swagger-ui-bundle.js', 'https://unpkg.com/swagger-ui-dist/swagger-ui-standalone-preset.js'],
+    customCssUrl: ['https://unpkg.com/swagger-ui-dist/swagger-ui.css'],
+  });
 }
 
 function setupMiddleware(app: NestExpressApplication) {
