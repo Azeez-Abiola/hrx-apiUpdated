@@ -1,10 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, HydratedDocument } from 'mongoose';
+import { HydratedDocument } from 'mongoose';
 
 export type IdentityDocument = HydratedDocument<Identity>;
 
 @Schema()
-export class Identity extends Document {
+export class Identity {
   @Prop()
   country: string;
 

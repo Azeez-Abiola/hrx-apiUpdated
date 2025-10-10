@@ -22,7 +22,7 @@ export class UserService {
   async createUser(createUserDto: CreateUserDto): Promise<User> {
     const [firstName, middleName] = createUserDto.otherNames.split(' ');
 
-    return this.userModel.create({
+    const payload: Partial<User> = {
       firstName,
       middleName,
       lastName: createUserDto.surname,
@@ -40,8 +40,11 @@ export class UserService {
         country: createUserDto.nationality,
         lga: '',
         state: createUserDto.stateOfOrigin,
+        placeOfBirth: '',
       },
-    });
+    };
+
+    return this.userModel.create(payload);
   }
 
   async updateSecurityDetails(userId: mongoose.Types.ObjectId, updateSecurityDto: UpdateSecurityDto): Promise<User | null> {

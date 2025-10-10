@@ -5,10 +5,12 @@ import mongoose from 'mongoose';
 
 import { UserService } from 'src/modules/user/user.service';
 import { CreateUserDto } from 'src/modules/user/dto/create-user.dto';
-import { Roles } from 'src/modules/auth/decorators/role.decorator';
+import { UpdateSecurityDto } from './dto/update-security.dto';
+
 import { UserRole } from 'src/core/enums/user-role.enum';
 import { ObjectIdPipe } from 'src/core/pipes/object-id.pipe';
-import { UpdateSecurityDto } from './dto/update-security.dto';
+
+import { Roles } from 'src/modules/auth/decorators/role.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 
 @Public()
@@ -25,7 +27,7 @@ export class UserController {
   }
 
   @Put(':id/security')
-  //   @Roles([UserRole.Admin])
+  @Roles([UserRole.Admin])
   @ApiParam({
     name: 'id',
     type: String,
@@ -34,7 +36,6 @@ export class UserController {
   })
   @ApiOkResponse({ description: 'Security details updated successfully!' })
   adminSecurityUpdate(@Param('id', ObjectIdPipe) userId: mongoose.Types.ObjectId, @Body() updateSecurityDto: UpdateSecurityDto) {
-    console.log(updateSecurityDto);
     return this.userService.updateSecurityDetails(userId, updateSecurityDto);
   }
 }
