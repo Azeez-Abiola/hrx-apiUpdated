@@ -20,4 +20,4 @@ const handler: LambdaHandler = async function (event, context, callback) {
   return server(event, context, callback) as unknown as LambdaHandler;
 };
 
-export { handler };
+export default handler;
