@@ -1,4 +1,4 @@
-import helmet from 'helmet';
+// import helmet from 'helmet';
 
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -28,8 +28,8 @@ function setupSwagger(app: NestExpressApplication) {
 
   const documentFactory = () => SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, documentFactory, {
-    customJs: ['https://unpkg.com/swagger-ui-dist/swagger-ui-bundle.js', 'https://unpkg.com/swagger-ui-dist/swagger-ui-standalone-preset.js'],
-    customCssUrl: ['https://unpkg.com/swagger-ui-dist/swagger-ui.css'],
+    customJs: ['docs/swagger-ui-bundle.js', 'docs/swagger-ui-standalone-preset.js'],
+    customCssUrl: ['docs/swagger-ui.css'],
   });
 }
 
@@ -39,7 +39,7 @@ function setupMiddleware(app: NestExpressApplication) {
   app.setGlobalPrefix('/api');
 
   app.enableCors();
-  app.use(helmet());
+  // app.use(helmet());
 }
 
 export async function setup() {
