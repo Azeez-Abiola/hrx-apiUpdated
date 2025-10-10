@@ -12,7 +12,7 @@ export class RolesGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const roles = this.reflector.get(Roles, context.getHandler());
 
-    if (!roles) {
+    if (roles.length === 0) {
       return true;
     }
 

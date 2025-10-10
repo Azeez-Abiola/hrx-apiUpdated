@@ -4,10 +4,10 @@ import * as bcrypt from 'bcrypt';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { UserRole } from 'src/core/enums/user-role.enum';
-import { CreateUserDto } from 'src/modules/user/dto/create-user.dto';
+import { CreateUserDto } from 'src/modules/user/dtos/create-user.dto';
 
 import { User } from 'src/core/schemas/user.schema';
-import { UpdateSecurityDto } from './dto/update-security.dto';
+import { UpdateSecurityDto } from './dtos/update-security.dto';
 import { NotificationDetailsType } from 'src/core/enums/notification-details.enum';
 
 @Injectable()

@@ -4,16 +4,14 @@ import { ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/sw
 import mongoose from 'mongoose';
 
 import { UserService } from 'src/modules/user/user.service';
-import { CreateUserDto } from 'src/modules/user/dto/create-user.dto';
-import { UpdateSecurityDto } from './dto/update-security.dto';
+import { CreateUserDto } from 'src/modules/user/dtos/create-user.dto';
+import { UpdateSecurityDto } from './dtos/update-security.dto';
 
 import { UserRole } from 'src/core/enums/user-role.enum';
 import { ObjectIdPipe } from 'src/core/pipes/object-id.pipe';
 
 import { Roles } from 'src/modules/auth/decorators/role.decorator';
-import { Public } from '../auth/decorators/public.decorator';
 
-@Public()
 @ApiTags('user')
 @Controller('users')
 export class UserController {

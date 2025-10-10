@@ -5,7 +5,7 @@ import { pick } from 'lodash';
 
 import * as moment from 'moment';
 
-import { LoginDto } from './dto/login.dto';
+import { LoginDto } from './dtos/login.dto';
 import { UserService } from '../user/user.service';
 import { AuthResponse } from './interfaces/auth-response.interface';
 import { User } from 'src/core/schemas/user.schema';
@@ -28,28 +28,25 @@ export class AuthService {
       throw new HttpException('JWT secret keys not configured', HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
-    const auth = pick(user.toObject(), ['_id', 'firstName', 'lastName', 'email']);
-    const refreshTokenExpiryDate = moment().add(7, 'd').toDate();
+    const auth = pick(user.toObject(), ['_id', 'firstName', 'lastName', 'email', 'phoneNumber']);
 
-    const accessToken = await this.jwtService.signAsync(auth, {
+    const accessToken = await this.jwtService.signAsync(user.toObject<User>(), {
       secret: accessSecret,
       expiresIn: '1h',
     });
 
-    const refreshToken = await this.jwtService.signAsync(pick(auth, ['_id']), {
+    user.refreshToken = await this.jwtService.signAsync(pick(auth, ['_id']), {
       secret: refreshSecret,
       expiresIn: '7d',
     });
 
-    user.refreshToken = refreshToken;
-    user.refreshTokenExpiryDate = refreshTokenExpiryDate;
-
-    await user.save();
+    user.refreshTokenExpiryDate = moment().add(7, 'd').toDate();
+    user = await user.save();
 
     return {
       user: auth,
       accessToken,
-      refreshToken,
+      refreshToken: user.refreshToken!,
     };
   }
 
