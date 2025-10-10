@@ -8,6 +8,7 @@ import { CreateUserDto } from 'src/modules/user/dtos/create-user.dto';
 
 import { User } from 'src/core/schemas/user.schema';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
+import { ApiResponse } from 'src/core/interfaces/api-response.interface';
 
 @Injectable()
 export class UserService {
@@ -46,7 +47,21 @@ export class UserService {
     return this.userModel.create(payload);
   }
 
-  async updateSecurityDetails(userId: mongoose.Types.ObjectId, updateSecurityDto: UpdateSecurityDto): Promise<User | null> {
+  async disableUser(userId: mongoose.Types.ObjectId): Promise<ApiResponse<Partial<User>>> {
+    const user = await this.userModel.findByIdAndUpdate(userId, { $set: { isActive: false } }, { new: true }).exec();
+
+    if (!user) {
+      throw new NotFoundException('The given user does not exist');
+    }
+
+    return {
+      success: true,
+      message: 'Employee deactivated successfully!',
+      data: { _id: user._id },
+    };
+  }
+
+  async updateSecurityDetails(userId: mongoose.Types.ObjectId, updateSecurityDto: UpdateSecurityDto): Promise<ApiResponse<Partial<User>>> {
     const payload: Partial<User> = {
       isTwoFactorEnabled: updateSecurityDto.isTwoFactorAuthEnabled,
       password: await this.generateHashedPassword(updateSecurityDto.password),
@@ -67,7 +82,11 @@ export class UserService {
       throw new NotFoundException('The given user does not exist');
     }
 
-    return user;
+    return {
+      success: true,
+      message: 'Security details updated successfully!',
+      data: { _id: user._id },
+    };
   }
 
   async getAllUsers(): Promise<User[]> {

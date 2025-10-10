@@ -75,6 +75,10 @@ export class AuthService {
       throw new HttpException('Invalid credentials', HttpStatus.BAD_REQUEST);
     }
 
+    if (!user.isActive) {
+      throw new HttpException('Your account is inactive!', HttpStatus.BAD_REQUEST);
+    }
+
     const isValidPassword = await user.validatePassword(loginDto.password);
 
     if (!isValidPassword) {
