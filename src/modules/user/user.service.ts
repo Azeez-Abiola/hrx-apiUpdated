@@ -13,6 +13,7 @@ import { UpdateSecurityDto } from './dtos/update-security.dto';
 import { UserStatus } from 'src/core/enums/user-status.enum';
 import { PaginatedDto } from 'src/core/dtos/paginated-response.dto';
 import { PaginationQueryDto } from 'src/core/dtos/pagination-query.dto';
+import { Gender } from 'src/core/enums/gender.enum';
 
 @Injectable()
 export class UserService {
@@ -97,6 +98,24 @@ export class UserService {
       pageCount: Math.ceil(total / limit),
       results: users,
     };
+  }
+
+  async getGenderRatio() {
+    const [maleCount, femaleCount] = await Promise.all([
+      this.userModel.countDocuments({ gender: Gender.Male }),
+      this.userModel.countDocuments({ gender: Gender.Female }),
+    ]);
+
+    return {
+      ratio: femaleCount === 0 ? 'N/A' : (maleCount / femaleCount).toFixed(2) + ':1',
+      model: 'Male:Female',
+    };
+  }
+
+  async getUserDashboard() {
+    const [userCount, genderRatio] = await Promise.all([this.userModel.countDocuments(), this.getGenderRatio()]);
+
+    return { userCount, genderRatio, employeeOfTheMonth: 0 };
   }
 
   async getOneUserById(userId: mongoose.Types.ObjectId): Promise<User> {

@@ -58,6 +58,12 @@ export class UserController {
     return this.sessionHistoryService.getSessionsByUser(userId, paginationQueryDto);
   }
 
+  @Get('dashboard')
+  @Roles([UserRole.Admin])
+  async getUserDashboard() {
+    return this.userService.getUserDashboard();
+  }
+
   @Get()
   @Roles([UserRole.Admin])
   @ApiPaginatedResponse(SessionHistory)
