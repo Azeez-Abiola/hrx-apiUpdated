@@ -6,14 +6,15 @@ import * as bcrypt from 'bcrypt';
 import { Address, AddressSchema } from './address.schema';
 import { Department } from './department.schema';
 
-import { Gender } from '../enums/gender.enum';
-import { Religion } from '../enums/religion.enum';
+import { Gender } from '../../../core/enums/gender.enum';
+import { Religion } from '../../../core/enums/religion.enum';
 import { Identity, IdentitySchema } from './identity.schema';
 import { MedicalDetails, MedicalDetailsSchema } from './medical-details.schema';
 import { FamilyDetails, FamilyDetailsSchema } from './family.schema';
 import { BankDetails, BankDetailsSchema } from './bank.schema';
 import { NotificationDetails } from './notification.schema';
-import { UserRole } from '../enums/user-role.enum';
+import { UserRole } from '../../../core/enums/user-role.enum';
+import { UserStatus } from 'src/core/enums/user-status.enum';
 
 @Schema()
 export class User extends Document {
@@ -31,6 +32,9 @@ export class User extends Document {
 
   @Prop({ type: String, required: true, default: UserRole.User, enum: [UserRole.Admin, UserRole.User] })
   role: string;
+
+  @Prop({ type: String, required: true, default: UserStatus.Active, enum: [UserStatus.Active, UserStatus.Exited, UserStatus.OnLeave] })
+  userStatus: string;
 
   @Prop({ type: String, required: true, enum: [Gender.Male, Gender.Female] })
   gender: string;

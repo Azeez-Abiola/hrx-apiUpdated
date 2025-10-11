@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, Post, Put, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { Response } from 'express';
 
 import mongoose from 'mongoose';
 
@@ -10,13 +11,21 @@ import { Roles } from '../auth/decorators/role.decorator';
 
 import { UserRole } from '../../core/enums/user-role.enum';
 import { ObjectIdPipe } from '../../core/pipes/object-id.pipe';
-import { Response } from 'express';
+
+import { SessionHistoryService } from '../session/session.service';
+import { SessionHistory } from '../session/session.schema';
+
+import { ApiPaginatedResponse } from '../../core/decorators/api-paginated-response.decorator';
+import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
 
 @ApiTags('user')
 @ApiBearerAuth('x-api-token')
 @Controller('users')
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly sessionHistoryService: SessionHistoryService,
+  ) {}
 
   @Get(':id/download')
   @Roles([UserRole.Admin])
@@ -34,6 +43,26 @@ export class UserController {
     res.setHeader('Content-Type', 'application/json');
 
     res.send(JSON.stringify(user));
+  }
+
+  @Get(':id/sessions')
+  @Roles([UserRole.Admin])
+  @ApiParam({
+    name: 'id',
+    type: String,
+    description: 'The ID of the employee',
+    example: '671f6a4f14d2c94e7f764abc',
+  })
+  @ApiPaginatedResponse(SessionHistory)
+  async getUserSessions(@Param('id', ObjectIdPipe) userId: mongoose.Types.ObjectId, @Query() paginationQueryDto: PaginationQueryDto) {
+    return this.sessionHistoryService.getSessionsByUser(userId, paginationQueryDto);
+  }
+
+  @Get()
+  @Roles([UserRole.Admin])
+  @ApiPaginatedResponse(SessionHistory)
+  async getAllUsers(@Query() paginationQueryDto: PaginationQueryDto) {
+    return this.userService.getAllUsers(paginationQueryDto);
   }
 
   @Post()

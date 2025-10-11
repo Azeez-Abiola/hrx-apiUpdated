@@ -2,12 +2,14 @@ import { Module } from '@nestjs/common';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { CallbackError, Connection } from 'mongoose';
 
-import { User, UserSchema } from '../../core/schemas/user.schema';
+import { User, UserSchema } from './schemas/user.schema';
 import { UserService } from './user.service';
 import { UserController } from './user.controller';
+import { SessionHistoryModule } from '../session/session.module';
 
 @Module({
   imports: [
+    SessionHistoryModule,
     MongooseModule.forFeatureAsync([
       {
         name: User.name,

@@ -1,4 +1,4 @@
-import { User } from '../schemas/user.schema';
+import { User } from '../../modules/user/schemas/user.schema';
 
 declare global {
   namespace Express {

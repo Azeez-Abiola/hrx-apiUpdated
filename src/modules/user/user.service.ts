@@ -5,11 +5,14 @@ import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestj
 import { InjectModel } from '@nestjs/mongoose';
 
 import { UserRole } from '../../core/enums/user-role.enum';
-import { User } from '../../core/schemas/user.schema';
+import { User } from './schemas/user.schema';
 import { ApiResponse } from '../../core/interfaces/api-response.interface';
 
 import { CreateUserDto } from './dtos/create-user.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
+import { UserStatus } from 'src/core/enums/user-status.enum';
+import { PaginatedDto } from 'src/core/dtos/paginated-response.dto';
+import { PaginationQueryDto } from 'src/core/dtos/pagination-query.dto';
 
 @Injectable()
 export class UserService {
@@ -40,6 +43,7 @@ export class UserService {
       phone: createUserDto.phoneNumber,
       dateOfBirth: createUserDto.dateOfBirth,
       role: UserRole.User,
+      userStatus: UserStatus.Active,
       address: {
         address: createUserDto.homeAddress,
         city: '',
@@ -71,8 +75,28 @@ export class UserService {
     };
   }
 
-  async getAllUsers(): Promise<User[]> {
-    return this.userModel.find().exec();
+  async getAllUsers({ page = 1, limit = 10 }: PaginationQueryDto): Promise<PaginatedDto<User>> {
+    const offset = (page - 1) * limit;
+
+    const [users, total] = await Promise.all([
+      this.userModel
+        .find()
+        .skip(offset)
+        .limit(limit)
+        .select('employeeId firstName lastName userStatus designation email phone role isActive department createdAt')
+        .populate('department')
+        .sort({ createdAt: 1 })
+        .exec(),
+      this.userModel.countDocuments(),
+    ]);
+
+    return {
+      total,
+      limit,
+      offset,
+      pageCount: Math.ceil(total / limit),
+      results: users,
+    };
   }
 
   async getOneUserById(userId: mongoose.Types.ObjectId): Promise<User> {
