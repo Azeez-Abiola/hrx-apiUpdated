@@ -47,13 +47,13 @@ export class User extends Document {
   @Prop({ type: String, required: true, unique: true })
   email: string;
 
-  @Prop({ type: String, required: false, unique: true })
+  @Prop({ type: String, required: false })
   altEmail?: string;
 
   @Prop({ type: String, required: true, unique: true })
   phone: string;
 
-  @Prop({ type: String, required: false, unique: true })
+  @Prop({ type: String, required: false })
   altPhone?: string;
 
   @Prop({ type: String, required: false })
