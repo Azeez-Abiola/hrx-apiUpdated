@@ -1,4 +1,4 @@
-// import helmet from 'helmet';
+import helmet from 'helmet';
 
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -8,7 +8,6 @@ import { SecuritySchemeObject } from '@nestjs/swagger/dist/interfaces/open-api-s
 
 import { AppModule } from './modules/app/app.module';
 import { WinstonLogger } from './core/services/logger.service';
-import { HttpExceptionFilter } from './core/filters/exception.filter';
 
 function setupSwagger(app: NestExpressApplication) {
   const securityScheme: SecuritySchemeObject = {
@@ -35,11 +34,10 @@ function setupSwagger(app: NestExpressApplication) {
 
 function setupMiddleware(app: NestExpressApplication) {
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
-  app.useGlobalFilters(new HttpExceptionFilter());
   app.setGlobalPrefix('/api');
 
   app.enableCors();
-  // app.use(helmet());
+  app.use(helmet());
 }
 
 export async function setup() {
