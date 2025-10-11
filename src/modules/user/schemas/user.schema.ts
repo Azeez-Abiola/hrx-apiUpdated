@@ -14,7 +14,7 @@ import { FamilyDetails, FamilyDetailsSchema } from './family.schema';
 import { BankDetails, BankDetailsSchema } from './bank.schema';
 import { NotificationDetails } from './notification.schema';
 import { UserRole } from '../../../core/enums/user-role.enum';
-import { UserStatus } from 'src/core/enums/user-status.enum';
+import { UserStatus } from '../../../core/enums/user-status.enum';
 
 @Schema()
 export class User extends Document {

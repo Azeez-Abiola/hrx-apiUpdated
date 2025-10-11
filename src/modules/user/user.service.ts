@@ -10,10 +10,10 @@ import { ApiResponse } from '../../core/interfaces/api-response.interface';
 
 import { CreateUserDto } from './dtos/create-user.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
-import { UserStatus } from 'src/core/enums/user-status.enum';
-import { PaginatedDto } from 'src/core/dtos/paginated-response.dto';
-import { PaginationQueryDto } from 'src/core/dtos/pagination-query.dto';
-import { Gender } from 'src/core/enums/gender.enum';
+import { UserStatus } from '../../core/enums/user-status.enum';
+import { PaginatedDto } from '../../core/dtos/paginated-response.dto';
+import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
+import { Gender } from '../../core/enums/gender.enum';
 
 @Injectable()
 export class UserService {
