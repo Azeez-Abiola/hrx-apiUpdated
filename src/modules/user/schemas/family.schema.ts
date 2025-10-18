@@ -11,7 +11,7 @@ export class FamilyDetails extends Document {
   title: string;
 
   @Prop({ type: String, required: true, enum: [MaritalStatus.Single, MaritalStatus.Married, MaritalStatus.Divorced, MaritalStatus.Widowed] })
-  maritalStatus: string;
+  maritalStatus: MaritalStatus;
 
   @Prop()
   motherMaidenName: string;

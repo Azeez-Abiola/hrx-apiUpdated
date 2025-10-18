@@ -12,6 +12,8 @@ import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../user/user.module';
 import { AppService } from './app.service';
 import { RolesGuard } from '../auth/guards/role.guard';
+import { PerformanceModule } from '../performance/performance.module';
+import { MulterModule } from '@nestjs/platform-express';
 
 @Module({
   imports: [
@@ -23,8 +25,10 @@ import { RolesGuard } from '../auth/guards/role.guard';
       rootPath: join(__dirname, '..', '..', '..', 'node_modules', 'swagger-ui-dist'),
       serveRoot: '/docs',
     }),
+    MulterModule.register({ dest: './upload' }),
     AuthModule,
     UsersModule,
+    PerformanceModule,
   ],
   providers: [AppService, { provide: APP_GUARD, useClass: AuthGuard }, { provide: APP_GUARD, useClass: RolesGuard }],
 })

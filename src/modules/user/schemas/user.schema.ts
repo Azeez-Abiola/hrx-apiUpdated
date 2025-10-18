@@ -31,18 +31,18 @@ export class User extends Document {
   lastName: string;
 
   @Prop({ type: String, required: true, default: UserRole.User, enum: [UserRole.Admin, UserRole.User] })
-  role: string;
+  role: UserRole;
 
   @Prop({ type: String, required: true, default: UserStatus.Active, enum: [UserStatus.Active, UserStatus.Exited, UserStatus.OnLeave] })
-  userStatus: string;
+  userStatus: UserStatus;
 
   @Prop({ type: String, required: true, enum: [Gender.Male, Gender.Female] })
-  gender: string;
+  gender: Gender;
 
   @Prop({ type: String, required: false, enum: [Religion.Christian, Religion.Muslim] })
-  religion?: string;
+  religion?: Religion;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: Date, required: true })
   dateOfBirth: Date;
 
   @Prop()
@@ -96,10 +96,10 @@ export class User extends Document {
   @Prop(NotificationDetails)
   notificationDetails?: NotificationDetails;
 
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Department' })
+  @Prop({ type: mongoose.Schema.ObjectId, ref: 'Department' })
   department?: Department;
 
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'User' })
+  @Prop({ type: mongoose.Schema.ObjectId, ref: 'User' })
   lineManager?: User;
 
   validatePassword(password: string): Promise<boolean> {

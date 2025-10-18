@@ -20,6 +20,8 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "esModuleInterop": true,
+    "typeRoots": ["./src/core/types", "./node_modules/@types"],
+    "include": ["src/**/*"],
     "paths": {
       "src/*": ["src/*"]
     }

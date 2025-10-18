@@ -1,10 +1,11 @@
+import mongoose, { HydratedDocument, Types } from 'mongoose';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose, { HydratedDocument } from 'mongoose';
+import { User } from '../user/schemas/user.schema';
 
 @Schema({ timestamps: true })
 export class SessionHistory {
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'User' })
-  user: string;
+  @Prop({ type: mongoose.Schema.ObjectId, ref: 'User' })
+  user: User;
 
   @Prop()
   ipAddress: string;
@@ -28,5 +29,9 @@ export class SessionHistory {
   logoutAt?: Date;
 }
 
-export type SessionHistoryDocument = HydratedDocument<SessionHistory>;
+export type SessionHistoryDocumentOverride = {
+  user: Types.Subdocument<Types.ObjectId> & User;
+};
+
+export type SessionHistoryDocument = HydratedDocument<SessionHistory, SessionHistoryDocumentOverride>;
 export const SessionHistorySchema = SchemaFactory.createForClass(SessionHistory);
