@@ -10,7 +10,7 @@ import { ObjectiveStatus } from '../../../core/enums/objective-status.enum';
 import { User } from '../../../modules/user/schemas/user.schema';
 import { OKRStatus } from '../../../core/enums/okr-status.enum';
 
-@Schema()
+@Schema({ toJSON: { virtuals: true }, toObject: { virtuals: true } })
 export class Objective extends Document {
   @Prop({ type: String, trim: true })
   name: string;
@@ -71,6 +71,3 @@ ObjectiveSchema.virtual('completionValue').get(function (this: Objective) {
   const completedOKRS = this.okrs.filter((okr: OKR) => okr.status === OKRStatus.Completed);
   return sumBy(completedOKRS, 'weight');
 });
-
-ObjectiveSchema.set('toJSON', { virtuals: true });
-ObjectiveSchema.set('toObject', { virtuals: true });

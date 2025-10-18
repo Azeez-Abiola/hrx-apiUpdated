@@ -16,7 +16,7 @@ import { NotificationDetails } from './notification.schema';
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { UserStatus } from '../../../core/enums/user-status.enum';
 
-@Schema()
+@Schema({ timestamps: true })
 export class User extends Document {
   @Prop({ type: String, trim: true })
   employeeId: string;
