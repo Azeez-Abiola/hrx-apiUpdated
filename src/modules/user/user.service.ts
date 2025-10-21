@@ -26,7 +26,12 @@ export class UserService {
 
   async createUser(createUserDto: CreateUserDto): Promise<User> {
     const user = await this.userModel.findOne({
-      $or: [{ email: createUserDto.email }, { phone: createUserDto.phoneNumber }],
+      $or: [
+        { email: createUserDto.email },
+        { altEmail: createUserDto.email },
+        { phone: createUserDto.phoneNumber },
+        { altPhone: createUserDto.phoneNumber },
+      ],
     });
 
     if (user) {
