@@ -10,14 +10,15 @@ import { CreateOKRDto } from './dtos/create-okr.dto';
 import { UserService } from '../user/user.service';
 import { Objective } from './schemas/objective.schema';
 import { OKR } from './schemas/okr.schema';
+import { Doc } from './schemas/doc.schema';
 
-import { ObjectiveStatus } from '../../core/enums/objective-status.enum';
+import { ObjectiveStatus } from '../performance/enums/objective-status.enum';
+import { OKRStatus } from '../performance/enums/okr-status.enum';
+import { ApiResponse } from '../../core/interfaces/api-response.interface';
+
 import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
 import { PaginatedDto } from '../../core/dtos/paginated-response.dto';
-import { OKRStatus } from '../../core/enums/okr-status.enum';
-import { ApiResponse } from '../../core/interfaces/api-response.interface';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
-import { Doc } from './schemas/doc.schema';
 
 @Injectable()
 export class PerformanceService {

@@ -11,6 +11,8 @@
     "outDir": "./dist",
     "baseUrl": "./",
     "rootDir": "./",
+    "jsx": "react-jsx",
+    "moduleResolution": "node10",
     "incremental": true,
     "skipLibCheck": true,
     "strictNullChecks": true,
@@ -19,11 +21,12 @@
     "noImplicitThis": true,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
+    "isolatedModules": true,
     "esModuleInterop": true,
     "typeRoots": ["./src/core/types", "./node_modules/@types"],
-    "include": ["src/**/*"],
     "paths": {
       "src/*": ["src/*"]
     }
-  }
+  },
+  "include": ["src/**/*"]
 }

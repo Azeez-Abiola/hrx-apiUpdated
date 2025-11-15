@@ -14,6 +14,7 @@ import { AppService } from './app.service';
 import { RolesGuard } from '../auth/guards/role.guard';
 import { PerformanceModule } from '../performance/performance.module';
 import { MulterModule } from '@nestjs/platform-express';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { MulterModule } from '@nestjs/platform-express';
     }),
     MulterModule.register({ dest: './upload' }),
     AuthModule,
+    MailModule,
     UsersModule,
     PerformanceModule,
   ],

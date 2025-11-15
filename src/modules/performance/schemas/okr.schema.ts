@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
-import { OKRStatus } from '../../../core/enums/okr-status.enum';
+
+import { OKRStatus } from '../../performance/enums/okr-status.enum';
 
 export type OKRDocument = HydratedDocument<OKR>;
 

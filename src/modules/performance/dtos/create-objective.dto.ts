@@ -3,7 +3,7 @@ import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
 import { ValidateEndDate } from '../../../core/decorators/validate-end-date.decorator';
-import { PerformanceWeightType } from '../../../core/enums/performance-weight-type.enum';
+import { PerformanceWeightType } from '../../performance/enums/performance-weight-type.enum';
 
 import moment from 'moment';
 

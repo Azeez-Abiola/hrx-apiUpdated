@@ -5,10 +5,11 @@ import { sumBy } from 'lodash';
 
 import { OKR, OKRSchema } from './okr.schema';
 import { Doc, DocSchema } from './doc.schema';
-import { PerformanceWeightType } from '../../../core/enums/performance-weight-type.enum';
-import { ObjectiveStatus } from '../../../core/enums/objective-status.enum';
 import { User } from '../../../modules/user/schemas/user.schema';
-import { OKRStatus } from '../../../core/enums/okr-status.enum';
+
+import { PerformanceWeightType } from '../../performance/enums/performance-weight-type.enum';
+import { ObjectiveStatus } from '../../performance/enums/objective-status.enum';
+import { OKRStatus } from '../../performance/enums/okr-status.enum';
 
 @Schema({ toJSON: { virtuals: true }, toObject: { virtuals: true } })
 export class Objective extends Document {
@@ -25,7 +26,7 @@ export class Objective extends Document {
     type: String,
     required: true,
     default: PerformanceWeightType.Percentage,
-    enum: [PerformanceWeightType.Percentage, PerformanceWeightType.Boolean, PerformanceWeightType.Scale],
+    enum: Object.values(PerformanceWeightType),
   })
   weightType: PerformanceWeightType;
 
@@ -39,7 +40,7 @@ export class Objective extends Document {
     type: String,
     required: true,
     default: ObjectiveStatus.Opened,
-    enum: [ObjectiveStatus.Opened, ObjectiveStatus.Closed, ObjectiveStatus.Breach],
+    enum: Object.values(ObjectiveStatus),
   })
   status: ObjectiveStatus;
 

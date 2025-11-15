@@ -9,7 +9,7 @@ import { CreateUserDto } from '../user/dtos/create-user.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
 import { Roles } from '../auth/decorators/role.decorator';
 
-import { UserRole } from '../../core/enums/user-role.enum';
+import { UserRole } from './enums/user-role.enum';
 import { ObjectIdPipe } from '../../core/pipes/object-id.pipe';
 
 import { SessionHistoryService } from '../session/session.service';
@@ -19,7 +19,7 @@ import { ApiPaginatedResponse } from '../../core/decorators/api-paginated-respon
 import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
 
 @ApiTags('user')
-@ApiBearerAuth('x-api-token')
+@ApiBearerAuth('Authorization')
 @Controller('users')
 export class UserController {
   constructor(
@@ -76,6 +76,19 @@ export class UserController {
   @ApiCreatedResponse({ description: 'Employee created successfully!.' })
   create(@Body() createUserDto: CreateUserDto) {
     return this.userService.createUser(createUserDto);
+  }
+
+  @Post(':id/onboard')
+  @Roles([UserRole.Admin])
+  @ApiParam({
+    name: 'id',
+    type: String,
+    description: 'The ID of the employee',
+    example: '671f6a4f14d2c94e7f764abc',
+  })
+  @ApiOkResponse({ description: 'Onboarding email sent successfully!.' })
+  sendOnboardingEmail(@Param('id', ObjectIdPipe) userId: mongoose.Types.ObjectId) {
+    return this.userService.sendOnboardingEmail(userId);
   }
 
   @Put(':id/security')

@@ -24,7 +24,7 @@ export class NotificationDetails {
   others: NotificationChannel;
 }
 
-export type UserDocumentOverride = {
+export type NotificationDocumentOverride = {
   general: Types.Subdocument<Types.ObjectId> & NotificationChannel;
   comments: Types.Subdocument<Types.ObjectId> & NotificationChannel;
   tags: Types.Subdocument<Types.ObjectId> & NotificationChannel;
@@ -33,6 +33,6 @@ export type UserDocumentOverride = {
   others: Types.Subdocument<Types.ObjectId> & NotificationChannel;
 };
 
-export type NotificationDetailsDocument = HydratedDocument<NotificationDetails>;
+export type NotificationDetailsDocument = HydratedDocument<NotificationDetails, NotificationDocumentOverride>;
 
 export const NotificationDetailsSchema = SchemaFactory.createForClass(NotificationDetails);

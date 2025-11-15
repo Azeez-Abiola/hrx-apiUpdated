@@ -1,30 +1,42 @@
-import mongoose, { Model } from 'mongoose';
+import mongoose, { FilterQuery, Model } from 'mongoose';
+import moment from 'moment';
 import * as bcrypt from 'bcrypt';
 
-import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 
-import { UserRole } from '../../core/enums/user-role.enum';
-import { User } from './schemas/user.schema';
+import { User, UserDocument } from './schemas/user.schema';
 import { ApiResponse } from '../../core/interfaces/api-response.interface';
+import { UtilService } from '../../core/services/util.service';
 
 import { CreateUserDto } from './dtos/create-user.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
-import { UserStatus } from '../../core/enums/user-status.enum';
 import { PaginatedDto } from '../../core/dtos/paginated-response.dto';
 import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
-import { Gender } from '../../core/enums/gender.enum';
+import { GuestLoginDto } from '../auth/dtos/guest-login.dto';
+
+import MagicLinkEmail from '../../emails/magic-link.email';
+
+import { UserRole } from './enums/user-role.enum';
+import { UserStatus } from './enums/user-status.enum';
+import { Gender } from './enums/gender.enum';
+import { MailService } from '../mail/mail.service';
+import { OnboardingStatus } from './enums/onboarding-status.enum';
 
 @Injectable()
 export class UserService {
-  constructor(@InjectModel(User.name) private userModel: Model<User>) {}
+  constructor(
+    @InjectModel(User.name)
+    private readonly userModel: Model<UserDocument>,
+    private readonly mailService: MailService,
+  ) {}
 
   private async generateHashedPassword(password: string) {
     const salt = await bcrypt.genSalt(10);
     return bcrypt.hash(password, salt);
   }
 
-  async createUser(createUserDto: CreateUserDto): Promise<User> {
+  async createUser(createUserDto: CreateUserDto): Promise<UserDocument> {
     const user = await this.userModel.findOne({
       $or: [
         { email: createUserDto.email },
@@ -67,7 +79,7 @@ export class UserService {
     return this.userModel.create(payload);
   }
 
-  async disableUser(userId: mongoose.Types.ObjectId): Promise<ApiResponse<Partial<User>>> {
+  async disableUser(userId: mongoose.Types.ObjectId): Promise<ApiResponse<Partial<UserDocument>>> {
     const user = await this.userModel.findByIdAndUpdate(userId, { $set: { isActive: false } }, { new: true }).exec();
 
     if (!user) {
@@ -81,7 +93,7 @@ export class UserService {
     };
   }
 
-  async getAllUsers({ page = 1, limit = 10 }: PaginationQueryDto): Promise<PaginatedDto<User>> {
+  async getAllUsers({ page = 1, limit = 10 }: PaginationQueryDto): Promise<PaginatedDto<UserDocument>> {
     const offset = (page - 1) * limit;
 
     const [users, total] = await Promise.all([
@@ -89,7 +101,7 @@ export class UserService {
         .find()
         .skip(offset)
         .limit(limit)
-        .select('employeeId firstName lastName userStatus designation email phone role isActive department createdAt')
+        .select('employeeId firstName lastName userStatus designation email phone role isActive department createdAt onboardingStatus')
         .populate('department')
         .sort({ createdAt: 1 })
         .exec(),
@@ -123,7 +135,7 @@ export class UserService {
     return { userCount, genderRatio, employeeOfTheMonth: 0 };
   }
 
-  async getOneUserById(userId: mongoose.Types.ObjectId): Promise<User> {
+  async getOneUserById(userId: mongoose.Types.ObjectId): Promise<UserDocument> {
     const user = await this.userModel.findById(userId).select('-password -refreshToken -refreshTokenExpiryDate').exec();
 
     if (!user) {
@@ -133,11 +145,15 @@ export class UserService {
     return user;
   }
 
-  async getOneUserByEmail(email: string): Promise<User | null> {
+  async getOneUserByEmail(email: string): Promise<UserDocument | null> {
     return this.userModel.findOne({ email }).exec();
   }
 
-  async getUserByRefreshToken(refreshToken: string): Promise<User | null> {
+  async getOneGuestByLogin(guestLoginDto: GuestLoginDto): Promise<UserDocument | null> {
+    return this.userModel.findOne({ email: guestLoginDto.email, otp: guestLoginDto.otp, otpExpiryDate: { $gt: new Date() } }).exec();
+  }
+
+  async getUserByRefreshToken(refreshToken: string): Promise<UserDocument | null> {
     const filters = {
       refreshToken,
       refreshTokenExpiryDate: { $gt: new Date() },
@@ -146,7 +162,43 @@ export class UserService {
     return this.userModel.findOne(filters).exec();
   }
 
-  async updateSecurityDetails(userId: mongoose.Types.ObjectId, updateSecurityDto: UpdateSecurityDto): Promise<ApiResponse<Partial<User>>> {
+  async sendOnboardingEmail(userId: mongoose.Types.ObjectId): Promise<ApiResponse<null>> {
+    const otp = UtilService.generateRandomCode(6);
+    const filterQuery: FilterQuery<UserDocument> = { _id: userId, onboardingStatus: { $ne: OnboardingStatus.Completed } };
+
+    const user = await this.userModel
+      .findOneAndUpdate(filterQuery, {
+        $set: {
+          onboardingStatus: OnboardingStatus.Ongoing,
+          otp,
+          otpExpiryDate: moment().add(5, 'days').toDate(),
+        },
+      })
+      .exec();
+
+    if (!user) {
+      throw new BadRequestException('The user has already been onboarded!');
+    }
+
+    const isSentSuccessfully = await this.mailService.sendMail({
+      to: user.email,
+      text: 'Complete Your UACN Onboarding Documents',
+      subject: 'Complete Your UACN Onboarding Documents',
+      react: MagicLinkEmail({ otp, link: '' }),
+    });
+
+    if (!isSentSuccessfully) {
+      throw new InternalServerErrorException('An error occurred while sending the onboarding mail!');
+    }
+
+    return {
+      success: true,
+      message: 'Onboarding email sent successfully!',
+      data: null,
+    };
+  }
+
+  async updateSecurityDetails(userId: mongoose.Types.ObjectId, updateSecurityDto: UpdateSecurityDto): Promise<ApiResponse<Partial<UserDocument>>> {
     const payload: Partial<User> = {
       isTwoFactorEnabled: updateSecurityDto.isTwoFactorAuthEnabled,
       password: await this.generateHashedPassword(updateSecurityDto.password),

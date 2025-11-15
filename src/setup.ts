@@ -22,13 +22,15 @@ function setupSwagger(app: NestExpressApplication) {
     .setTitle('HRX')
     .setDescription('HRX Api')
     .setVersion('1.0')
-    .addBearerAuth(securityScheme, 'x-api-token')
+    .addBearerAuth(securityScheme, 'Authorization')
     .build();
 
   const documentFactory = () => SwaggerModule.createDocument(app, config);
+
   SwaggerModule.setup('docs', app, documentFactory, {
     customJs: ['/docs/swagger-ui-bundle.js', '/docs/swagger-ui-standalone-preset.js'],
     customCssUrl: ['/docs/swagger-ui.css'],
+    swaggerOptions: { persistAuthorization: true },
   });
 }
 

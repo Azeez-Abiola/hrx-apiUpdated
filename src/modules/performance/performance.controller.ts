@@ -8,7 +8,7 @@ import { Roles } from '../auth/decorators/role.decorator';
 import { Objective } from './schemas/objective.schema';
 import { PerformanceService } from './performance.service';
 
-import { UserRole } from '../../core/enums/user-role.enum';
+import { UserRole } from '../user/enums/user-role.enum';
 import { ApiPaginatedResponse } from '../../core/decorators/api-paginated-response.decorator';
 import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
 import { ObjectIdPipe } from '../../core/pipes/object-id.pipe';
@@ -18,7 +18,7 @@ import { CreateObjectiveDto } from './dtos/create-objective.dto';
 import { CreateOKRDto } from './dtos/create-okr.dto';
 
 @ApiTags('performance')
-@ApiBearerAuth('x-api-token')
+@ApiBearerAuth('Authorization')
 @Controller('performance')
 export class PerformanceController {
   constructor(private readonly performanceService: PerformanceService) {}

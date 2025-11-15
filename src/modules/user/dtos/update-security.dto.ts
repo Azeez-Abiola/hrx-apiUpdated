@@ -2,7 +2,7 @@ import { IsBoolean, IsEnum, IsNotEmptyObject, IsStrongPassword, ValidateNested }
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
-import { UserRole } from '../../../core/enums/user-role.enum';
+import { UserRole } from '../enums/user-role.enum';
 import { Match } from '../../auth/decorators/match.decorator';
 import { NotificationChannelDto } from '../../user/dtos/notification-channel.dto';
 

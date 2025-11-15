@@ -1,7 +1,7 @@
 import { ArrayUnique, IsArray, IsDate, IsEmail, IsEnum, IsPhoneNumber, IsString, MaxDate } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
-import { Gender } from '../../../core/enums/gender.enum';
+import { Gender } from '../enums/gender.enum';
 
 import moment from 'moment';
 

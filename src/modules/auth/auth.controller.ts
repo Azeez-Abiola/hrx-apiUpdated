@@ -3,7 +3,8 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
 import { Public } from './decorators/public.decorator';
 import { AuthService } from './auth.service';
-import { LoginDto } from './dtos/login.dto';
+import { UserLoginDto } from './dtos/user-login.dto';
+import { GuestLoginDto } from './dtos/guest-login.dto';
 
 @Public()
 @ApiTags('auth')
@@ -11,10 +12,16 @@ import { LoginDto } from './dtos/login.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('login')
-  @ApiOkResponse({ description: 'Login success!' })
-  login(@Req() req, @Body() loginDto: LoginDto) {
-    return this.authService.login(req, loginDto);
+  @Post('login/user')
+  @ApiOkResponse({ description: 'User login success!' })
+  userLogin(@Req() req, @Body() loginDto: UserLoginDto) {
+    return this.authService.userLogin(req, loginDto);
+  }
+
+  @Post('login/guest')
+  @ApiOkResponse({ description: 'Guest login success!' })
+  guestLogin(@Req() req, @Body() loginDto: GuestLoginDto) {
+    return this.authService.guestLogin(req, loginDto);
   }
 
   @Get('refresh-token')

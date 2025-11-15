@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, HydratedDocument, Types } from 'mongoose';
 
-import { MaritalStatus } from '../../../core/enums/marital-status.enum';
+import { MaritalStatus } from '../enums/marital-status.enum';
 import { Address, AddressSchema } from './address.schema';
 import { NextOfKin, NextOfKinSchema } from './next-of-kin.schema';
 

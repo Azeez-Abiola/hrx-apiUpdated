@@ -5,13 +5,13 @@ import { pick } from 'lodash';
 import { Request } from 'express';
 
 import moment from 'moment';
-import mongoose from 'mongoose';
 
-import { LoginDto } from './dtos/login.dto';
+import { UserLoginDto } from './dtos/user-login.dto';
 import { UserService } from '../user/user.service';
 import { AuthResponse } from './interfaces/auth-response.interface';
-import { User } from '../user/schemas/user.schema';
+import { UserDocument } from '../user/schemas/user.schema';
 import { SessionHistoryService } from '../session/session.service';
+import { GuestLoginDto } from './dtos/guest-login.dto';
 
 @Injectable()
 export class AuthService {
@@ -24,7 +24,7 @@ export class AuthService {
     private readonly userService: UserService,
   ) {}
 
-  async generateTokens(user: User): Promise<AuthResponse> {
+  async generateTokens(user: UserDocument): Promise<AuthResponse> {
     const result = await this.signUser(user);
 
     user.refreshToken = result.refreshToken;
@@ -34,7 +34,30 @@ export class AuthService {
     return result;
   }
 
-  async login(req: Request, loginDto: LoginDto): Promise<AuthResponse> {
+  async guestLogin(req: Request, guestLoginDto: GuestLoginDto): Promise<AuthResponse> {
+    const user = await this.userService.getOneGuestByLogin(guestLoginDto);
+
+    if (!user) {
+      throw new HttpException('Invalid or expired otp', HttpStatus.BAD_REQUEST);
+    }
+
+    if (!user.isActive) {
+      throw new HttpException('Your account is inactive!', HttpStatus.BAD_REQUEST);
+    }
+
+    await this.sessionHistoryService.closeActiveSessions(user._id);
+
+    await this.sessionHistoryService.createUserSession({
+      userId: user._id.toString(),
+      userAgent: req.headers['user-agent'] ?? 'Unknown',
+      ipAddress: (req.headers['x-forwarded-for'] as string) || req.ip || req.socket.remoteAddress,
+      loginAt: new Date(),
+    });
+
+    return this.generateTokens(user);
+  }
+
+  async userLogin(req: Request, loginDto: UserLoginDto): Promise<AuthResponse> {
     const user = await this.userService.getOneUserByEmail(loginDto.email);
 
     if (!user) {
@@ -51,10 +74,10 @@ export class AuthService {
       throw new HttpException('Invalid credentials', HttpStatus.BAD_REQUEST);
     }
 
-    await this.sessionHistoryService.closeActiveSessions(<mongoose.Types.ObjectId>user._id);
+    await this.sessionHistoryService.closeActiveSessions(user._id);
 
     await this.sessionHistoryService.createUserSession({
-      userId: (<mongoose.Types.ObjectId>user._id).toString(),
+      userId: user._id.toString(),
       userAgent: req.headers['user-agent'] ?? 'Unknown',
       ipAddress: (req.headers['x-forwarded-for'] as string) || req.ip || req.socket.remoteAddress,
       loginAt: new Date(),
@@ -81,7 +104,7 @@ export class AuthService {
     }
   }
 
-  async signUser(user: User): Promise<AuthResponse> {
+  async signUser(user: UserDocument): Promise<AuthResponse> {
     const accessSecret = this.configService.get<string>('JWT_SECRET');
     const refreshSecret = this.configService.get<string>('REFRESH_SECRET');
 

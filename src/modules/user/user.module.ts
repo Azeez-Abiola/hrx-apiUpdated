@@ -6,9 +6,11 @@ import { User, UserSchema } from './schemas/user.schema';
 import { UserService } from './user.service';
 import { UserController } from './user.controller';
 import { SessionHistoryModule } from '../session/session.module';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
   imports: [
+    MailModule,
     SessionHistoryModule,
     MongooseModule.forFeatureAsync([
       {

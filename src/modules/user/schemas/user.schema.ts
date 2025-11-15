@@ -1,23 +1,24 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
-import mongoose, { Document, HydratedDocument, Types } from 'mongoose';
+import mongoose, { HydratedDocument, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
+
+import { Gender } from '../enums/gender.enum';
+import { Religion } from '../enums/religion.enum';
+import { UserRole } from '../enums/user-role.enum';
+import { UserStatus } from '../enums/user-status.enum';
 
 import { Address, AddressSchema } from './address.schema';
 import { Department } from './department.schema';
-
-import { Gender } from '../../../core/enums/gender.enum';
-import { Religion } from '../../../core/enums/religion.enum';
 import { Identity, IdentitySchema } from './identity.schema';
 import { MedicalDetails, MedicalDetailsSchema } from './medical-details.schema';
 import { FamilyDetails, FamilyDetailsSchema } from './family.schema';
 import { BankDetails, BankDetailsSchema } from './bank.schema';
-import { NotificationDetails } from './notification.schema';
-import { UserRole } from '../../../core/enums/user-role.enum';
-import { UserStatus } from '../../../core/enums/user-status.enum';
+import { NotificationDetails, NotificationDetailsSchema } from './notification.schema';
+import { OnboardingStatus } from '../enums/onboarding-status.enum';
 
 @Schema({ timestamps: true })
-export class User extends Document {
+export class User {
   @Prop({ type: String, trim: true })
   employeeId: string;
 
@@ -30,16 +31,19 @@ export class User extends Document {
   @Prop({ type: String, required: true })
   lastName: string;
 
-  @Prop({ type: String, required: true, default: UserRole.User, enum: [UserRole.Admin, UserRole.User] })
+  @Prop({ type: String, required: true, default: UserRole.User, enum: Object.values(UserRole) })
   role: UserRole;
 
-  @Prop({ type: String, required: true, default: UserStatus.Active, enum: [UserStatus.Active, UserStatus.Exited, UserStatus.OnLeave] })
+  @Prop({ type: String, required: true, default: UserStatus.Active, enum: Object.values(UserStatus) })
   userStatus: UserStatus;
 
-  @Prop({ type: String, required: true, enum: [Gender.Male, Gender.Female] })
+  @Prop({ type: String, required: false, default: OnboardingStatus.Pending, enum: Object.values(OnboardingStatus) })
+  onboardingStatus: OnboardingStatus;
+
+  @Prop({ type: String, required: true, enum: Object.values(Gender) })
   gender: Gender;
 
-  @Prop({ type: String, required: false, enum: [Religion.Christian, Religion.Muslim] })
+  @Prop({ type: String, required: false, enum: Object.values(Religion) })
   religion?: Religion;
 
   @Prop({ type: Date, required: true })
@@ -62,6 +66,12 @@ export class User extends Document {
 
   @Prop({ type: String, required: false })
   password?: string;
+
+  @Prop({ type: String })
+  otp?: string;
+
+  @Prop({ type: Date })
+  otpExpiryDate?: Date;
 
   @Prop({ default: false })
   isTwoFactorEnabled: boolean;
@@ -93,7 +103,7 @@ export class User extends Document {
   @Prop(BankDetailsSchema)
   bankDetails?: BankDetails;
 
-  @Prop(NotificationDetails)
+  @Prop({ type: NotificationDetailsSchema })
   notificationDetails?: NotificationDetails;
 
   @Prop({ type: mongoose.Schema.ObjectId, ref: 'Department' })
@@ -112,15 +122,17 @@ export class User extends Document {
 }
 
 export type UserDocumentOverride = {
-  address: Types.Subdocument<Types.ObjectId> & Address;
-  identity: Types.Subdocument<Types.ObjectId> & Identity;
-  medicalDetails: Types.Subdocument<Types.ObjectId> & MedicalDetails;
-  familyDetails: Types.Subdocument<Types.ObjectId> & FamilyDetails;
-  bankDetails: Types.Subdocument<Types.ObjectId> & BankDetails;
-  notificationDetails: Types.Subdocument<Types.ObjectId> & NotificationDetails;
+  address: Types.Subdocument & Address;
+  identity: Types.Subdocument & Identity;
+  medicalDetails: Types.Subdocument & MedicalDetails;
+  familyDetails: Types.Subdocument & FamilyDetails;
+  bankDetails: Types.Subdocument & BankDetails;
+  notificationDetails: Types.Subdocument & NotificationDetails;
 };
 
-export type UserDocument = HydratedDocument<User, UserDocumentOverride>;
+export type WithId<T> = T & { _id: Types.ObjectId };
+
+export type UserDocument = HydratedDocument<WithId<User>, UserDocumentOverride>;
 
 export const UserSchema = SchemaFactory.createForClass(User);
 
