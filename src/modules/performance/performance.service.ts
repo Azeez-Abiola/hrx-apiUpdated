@@ -19,6 +19,8 @@ import { ApiResponse } from '../../core/interfaces/api-response.interface';
 import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
 import { PaginatedDto } from '../../core/dtos/paginated-response.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { ObjectiveFilterQueryDto } from './dtos/objective-filter.dto';
+import { UtilService } from '../../core/services/util.service';
 
 @Injectable()
 export class PerformanceService {
@@ -26,9 +28,20 @@ export class PerformanceService {
 
   constructor(
     @InjectModel(Objective.name) private objectiveModel: Model<Objective>,
+    @InjectModel(OKR.name) private okrModel: Model<OKR>,
     private readonly cloudinaryService: CloudinaryService,
     private readonly userService: UserService,
   ) {}
+
+  private async getCompletionRate() {
+    const total = await this.okrModel.countDocuments();
+    if (total === 0) return 0;
+
+    const completed = await this.okrModel.countDocuments({ status: OKRStatus.Completed });
+    const completionRate = (completed / total) * 100;
+
+    return completionRate;
+  }
 
   async getAllObjectives({ page = 1, limit = 10 }: PaginationQueryDto): Promise<PaginatedDto<Objective>> {
     const offset = (page - 1) * limit;
@@ -67,6 +80,184 @@ export class PerformanceService {
       offset,
       pageCount: Math.ceil(total / limit),
       results: objectives,
+    };
+  }
+
+  async getObjectivesByFilters({ department, page = 1, limit = 10 }: ObjectiveFilterQueryDto) {
+    const results = await this.objectiveModel.aggregate([
+      // 1️⃣ Lookup the user attached to the objective
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'user',
+          foreignField: '_id',
+          as: 'user',
+        },
+      },
+
+      { $unwind: '$user' },
+
+      // 2️⃣ Filter by department
+      {
+        $match: {
+          'user.department': new mongoose.Types.ObjectId(department),
+        },
+      },
+
+      // 3️⃣ Determine the quarter from startDate
+      {
+        $addFields: {
+          quarter: {
+            $ceil: { $divide: [{ $month: '$startDate' }, 3] },
+          },
+        },
+      },
+
+      // 4️⃣ Lookup line manager
+      {
+        $lookup: {
+          from: 'users',
+          let: { lmId: '$user.lineManager' },
+          pipeline: [
+            { $match: { $expr: { $eq: ['$_id', '$$lmId'] } } },
+            {
+              $project: {
+                _id: 1,
+                firstName: 1,
+                lastName: 1,
+                designation: 1,
+                profilePhotoUrl: 1,
+              },
+            },
+          ],
+          as: 'lineManager',
+        },
+      },
+
+      { $unwind: { path: '$lineManager', preserveNullAndEmptyArrays: true } },
+
+      // 5️⃣ Keep only needed user fields
+      {
+        $addFields: {
+          user: {
+            _id: '$user._id',
+            firstName: '$user.firstName',
+            lastName: '$user.lastName',
+            designation: '$user.designation',
+            profilePhotoUrl: '$user.profilePhotoUrl',
+            lineManager: '$lineManager',
+          },
+        },
+      },
+
+      // 6️⃣ Calculate completionValue = sum of completed OKR weights
+      {
+        $addFields: {
+          completionValue: {
+            $sum: {
+              $map: {
+                input: {
+                  $filter: {
+                    input: '$okrs',
+                    as: 'okr',
+                    cond: { $eq: ['$$okr.status', OKRStatus.Completed] },
+                  },
+                },
+                as: 'c',
+                in: '$$c.weight',
+              },
+            },
+          },
+        },
+      },
+
+      // 7️⃣ Calculate completionRate = (completionValue / weightValue) * 100
+      {
+        $addFields: {
+          completionRate: {
+            $cond: [
+              { $eq: ['$weightValue', 0] },
+              0,
+              {
+                $round: [
+                  {
+                    $multiply: [{ $divide: ['$completionValue', '$weightValue'] }, 100],
+                  },
+                  2,
+                ],
+              },
+            ],
+          },
+        },
+      },
+
+      // 8️⃣ Group by quarter
+      {
+        $group: {
+          _id: { user: '$user._id', quarter: '$quarter' },
+          user: { $first: '$user' },
+          lineManager: { $first: '$lineManager' },
+          quarterCompletionRate: { $avg: '$completionRate' },
+          totalObjectives: { $sum: 1 },
+        },
+      },
+
+      // 9️⃣ Group by user
+      {
+        $group: {
+          _id: '$_id.user',
+          user: { $first: '$user' },
+          lineManager: { $first: '$lineManager' },
+          totalObjectives: { $sum: '$totalObjectives' },
+          timeline: {
+            $push: {
+              quarter: '$_id.quarter',
+              completionRate: '$quarterCompletionRate',
+            },
+          },
+        },
+      },
+
+      // 🔟 Sort timeline by quarter
+      {
+        $addFields: {
+          timeline: {
+            $sortArray: {
+              input: '$timeline',
+              sortBy: { quarter: 1 },
+            },
+          },
+        },
+      },
+
+      { $sort: { _id: 1 } },
+
+      // 🔟 Final projection
+      {
+        $project: {
+          _id: 0,
+          totalObjectives: 1,
+          user: {
+            _id: '$user._id',
+            firstName: '$user.firstName',
+            lastName: '$user.lastName',
+            designation: '$user.designation',
+            profilePhotoUrl: '$user.profilePhotoUrl',
+          },
+          lineManager: '$user.lineManager',
+          timeline: '$timeline',
+        },
+      },
+    ]);
+
+    return UtilService.paginate(results, page, limit);
+  }
+
+  async getPerformanceDashboard() {
+    const okrCompletionRate = await this.getCompletionRate();
+
+    return {
+      okrCompletionRate,
     };
   }
 

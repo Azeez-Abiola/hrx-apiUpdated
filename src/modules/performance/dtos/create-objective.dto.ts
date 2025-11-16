@@ -51,7 +51,6 @@ export class CreateObjectiveDto {
   @IsMongoId()
   @ApiProperty({
     type: String,
-    format: 'date',
     description: 'The ID of the employee',
     example: '671f6a4f14d2c94e7f764abc',
   })

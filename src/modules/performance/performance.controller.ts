@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 import { Body, Controller, Get, Param, ParseFilePipeBuilder, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 
 import { Roles } from '../auth/decorators/role.decorator';
@@ -16,6 +16,7 @@ import { FileUploadDto } from '../../core/dtos/file-upload.dto';
 
 import { CreateObjectiveDto } from './dtos/create-objective.dto';
 import { CreateOKRDto } from './dtos/create-okr.dto';
+import { ObjectiveFilterQueryDto } from './dtos/objective-filter.dto';
 
 @ApiTags('performance')
 @ApiBearerAuth('Authorization')
@@ -70,11 +71,18 @@ export class PerformanceController {
     return this.performanceService.getObjectivesForUser(userId, paginationQueryDto);
   }
 
+  @Get('dashboard')
+  @Roles([])
+  @ApiOkResponse({ description: 'Performance dashboard retrieved successfully!' })
+  async getPerformanceDashboard() {
+    return this.performanceService.getPerformanceDashboard();
+  }
+
   @Get('objectives')
   @Roles([UserRole.Admin])
   @ApiPaginatedResponse(Objective)
-  async getAllObjectives(@Query() paginationQueryDto: PaginationQueryDto) {
-    return this.performanceService.getAllObjectives(paginationQueryDto);
+  async getObjectivesByFilters(@Query() objectiveFilterQueryDto: ObjectiveFilterQueryDto) {
+    return this.performanceService.getObjectivesByFilters(objectiveFilterQueryDto);
   }
 
   @Post('objectives')

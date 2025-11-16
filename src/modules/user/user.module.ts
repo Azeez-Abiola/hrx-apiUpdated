@@ -5,11 +5,16 @@ import { CallbackError, Connection } from 'mongoose';
 import { User, UserSchema } from './schemas/user.schema';
 import { UserService } from './user.service';
 import { UserController } from './user.controller';
+
 import { SessionHistoryModule } from '../session/session.module';
 import { MailModule } from '../mail/mail.module';
+import { CloudinaryModule } from '../cloudinary/cloudinary.module';
+import { DepartmentModule } from '../department/department.module';
 
 @Module({
   imports: [
+    CloudinaryModule,
+    DepartmentModule,
     MailModule,
     SessionHistoryModule,
     MongooseModule.forFeatureAsync([

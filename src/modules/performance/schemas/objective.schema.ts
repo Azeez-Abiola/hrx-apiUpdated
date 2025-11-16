@@ -52,6 +52,9 @@ export class Objective extends Document {
 
   @Prop([DocSchema])
   documents: Doc[];
+
+  completionValue?: number;
+  completionPercentage?: number;
 }
 
 export type ObjectiveDocumentOverride = {
@@ -71,4 +74,15 @@ ObjectiveSchema.virtual('completionValue').get(function (this: Objective) {
 
   const completedOKRS = this.okrs.filter((okr: OKR) => okr.status === OKRStatus.Completed);
   return sumBy(completedOKRS, 'weight');
+});
+
+ObjectiveSchema.virtual('completionPercentage').get(function (this: Objective) {
+  if (!this.weightValue) {
+    return 0;
+  }
+
+  const completionValue = this.completionValue || 0;
+  const percentage = (completionValue / this.weightValue) * 100;
+
+  return Math.round(percentage * 100) / 100;
 });

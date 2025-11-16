@@ -9,18 +9,20 @@ import { UserRole } from '../enums/user-role.enum';
 import { UserStatus } from '../enums/user-status.enum';
 
 import { Address, AddressSchema } from './address.schema';
-import { Department } from './department.schema';
 import { Identity, IdentitySchema } from './identity.schema';
 import { MedicalDetails, MedicalDetailsSchema } from './medical-details.schema';
 import { FamilyDetails, FamilyDetailsSchema } from './family.schema';
 import { BankDetails, BankDetailsSchema } from './bank.schema';
 import { NotificationDetails, NotificationDetailsSchema } from './notification.schema';
-import { OnboardingStatus } from '../enums/onboarding-status.enum';
+import { Department } from '../../department/department.schema';
 
 @Schema({ timestamps: true })
 export class User {
   @Prop({ type: String, trim: true })
   employeeId: string;
+
+  @Prop({ type: String, required: true })
+  profilePhotoUrl: string;
 
   @Prop({ type: String, required: true })
   firstName: string;
@@ -36,9 +38,6 @@ export class User {
 
   @Prop({ type: String, required: true, default: UserStatus.Active, enum: Object.values(UserStatus) })
   userStatus: UserStatus;
-
-  @Prop({ type: String, required: false, default: OnboardingStatus.Pending, enum: Object.values(OnboardingStatus) })
-  onboardingStatus: OnboardingStatus;
 
   @Prop({ type: String, required: true, enum: Object.values(Gender) })
   gender: Gender;

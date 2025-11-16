@@ -1,22 +1,26 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Res } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
-import { Response } from 'express';
+import { Body, Controller, Get, Param, Post, Put, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { ApiBearerAuth, ApiConsumes, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Request, Response } from 'express';
 
 import mongoose from 'mongoose';
 
 import { UserService } from '../user/user.service';
-import { CreateUserDto } from '../user/dtos/create-user.dto';
-import { UpdateSecurityDto } from './dtos/update-security.dto';
-import { Roles } from '../auth/decorators/role.decorator';
-
 import { UserRole } from './enums/user-role.enum';
+
+import { Roles } from '../auth/decorators/role.decorator';
+import { ApiPaginatedResponse } from '../../core/decorators/api-paginated-response.decorator';
+
 import { ObjectIdPipe } from '../../core/pipes/object-id.pipe';
+import { ImageFileValidationPipe } from '../../core/pipes/image-file-validation.pipe';
 
 import { SessionHistoryService } from '../session/session.service';
 import { SessionHistory } from '../session/session.schema';
 
-import { ApiPaginatedResponse } from '../../core/decorators/api-paginated-response.decorator';
+import { CreateUserDto } from '../user/dtos/create-user.dto';
+import { UpdateSecurityDto } from './dtos/update-security.dto';
 import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
+import { UserFilterQueryDto } from './dtos/user-filter.dto';
 
 @ApiTags('user')
 @ApiBearerAuth('Authorization')
@@ -67,15 +71,17 @@ export class UserController {
   @Get()
   @Roles([UserRole.Admin])
   @ApiPaginatedResponse(SessionHistory)
-  async getAllUsers(@Query() paginationQueryDto: PaginationQueryDto) {
-    return this.userService.getAllUsers(paginationQueryDto);
+  async getAllUsers(@Query() userFilterQueryDto: UserFilterQueryDto) {
+    return this.userService.getAllUsers(userFilterQueryDto);
   }
 
   @Post()
   @Roles([UserRole.Admin])
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
   @ApiCreatedResponse({ description: 'Employee created successfully!.' })
-  create(@Body() createUserDto: CreateUserDto) {
-    return this.userService.createUser(createUserDto);
+  create(@UploadedFile(new ImageFileValidationPipe()) file: Express.Multer.File, @Body() createUserDto: CreateUserDto) {
+    return this.userService.createUser(file, createUserDto);
   }
 
   @Post(':id/onboard')
@@ -91,17 +97,26 @@ export class UserController {
     return this.userService.sendOnboardingEmail(userId);
   }
 
-  @Put(':id/security')
+  @Put(':userId/department/:departmentId')
   @Roles([UserRole.Admin])
   @ApiParam({
-    name: 'id',
+    name: 'userId',
     type: String,
     description: 'The ID of the employee',
     example: '671f6a4f14d2c94e7f764abc',
   })
-  @ApiOkResponse({ description: 'Security details updated successfully!' })
-  adminSecurityUpdate(@Param('id', ObjectIdPipe) userId: mongoose.Types.ObjectId, @Body() updateSecurityDto: UpdateSecurityDto) {
-    return this.userService.updateSecurityDetails(userId, updateSecurityDto);
+  @ApiParam({
+    name: 'departmentId',
+    type: String,
+    description: 'The ID of the department',
+    example: '671f6a4f14d2c94e7f764abc',
+  })
+  @ApiOkResponse({ description: 'The user with the given id does not exist!' })
+  assignUserToDepartment(
+    @Param('userId', ObjectIdPipe) userId: mongoose.Types.ObjectId,
+    @Param('departmentId', ObjectIdPipe) departmentId: mongoose.Types.ObjectId,
+  ) {
+    return this.userService.assignUserToDepartment(userId, departmentId);
   }
 
   @Put(':id/disable')
@@ -115,5 +130,12 @@ export class UserController {
   @ApiOkResponse({ description: 'Employee deactivated successfully!' })
   disableUser(@Param('id', ObjectIdPipe) userId: mongoose.Types.ObjectId) {
     return this.userService.disableUser(userId);
+  }
+
+  @Put('/security')
+  @Roles([UserRole.Guest])
+  @ApiOkResponse({ description: 'Security details updated successfully!' })
+  securityUpdate(@Req() req: Request, @Body() updateSecurityDto: UpdateSecurityDto) {
+    return this.userService.updateSecurityDetails(req.user._id, updateSecurityDto);
   }
 }

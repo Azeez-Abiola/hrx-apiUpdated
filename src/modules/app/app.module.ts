@@ -4,17 +4,32 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
-import { ServeStaticModule } from '@nestjs/serve-static';
+import { MulterModule } from '@nestjs/platform-express';
+import { ServeStaticModule, ServeStaticModuleOptions } from '@nestjs/serve-static';
 import { join } from 'path';
 
 import { AuthGuard } from '../auth/guards/auth.guard';
+import { RolesGuard } from '../auth/guards/role.guard';
+import { AppService } from './app.service';
+
 import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../user/user.module';
-import { AppService } from './app.service';
-import { RolesGuard } from '../auth/guards/role.guard';
 import { PerformanceModule } from '../performance/performance.module';
-import { MulterModule } from '@nestjs/platform-express';
 import { MailModule } from '../mail/mail.module';
+import { DepartmentModule } from '../department/department.module';
+import { LeaveModule } from '../leave/leave.module';
+
+const staticPaths: ServeStaticModuleOptions[] = [
+  {
+    rootPath: join(process.cwd(), 'node_modules', 'swagger-ui-dist'),
+    serveRoot: '/docs',
+  },
+  {
+    rootPath: join(process.cwd(), 'public'),
+    serveRoot: '/public',
+    exclude: ['/api*'],
+  },
+];
 
 @Module({
   imports: [
@@ -22,12 +37,11 @@ import { MailModule } from '../mail/mail.module';
     ConfigModule.forRoot({ isGlobal: true }),
     MongooseModule.forRootAsync({ useClass: AppService }),
     JwtModule.register({ secret: process.env.JWT_SECRET }),
-    ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', '..', '..', 'node_modules', 'swagger-ui-dist'),
-      serveRoot: '/docs',
-    }),
+    ServeStaticModule.forRoot(...staticPaths),
     MulterModule.register({ dest: './upload' }),
     AuthModule,
+    DepartmentModule,
+    LeaveModule,
     MailModule,
     UsersModule,
     PerformanceModule,
