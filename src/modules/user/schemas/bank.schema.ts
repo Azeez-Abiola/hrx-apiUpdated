@@ -9,23 +9,29 @@ export class BankDetails extends Document {
   @Prop({ length: 10 })
   accountNumber: string;
 
-  @Prop()
-  accountName: string;
-
-  @Prop({ length: 11 })
-  bvn: string;
-
-  @Prop({ required: false, minLength: 7 })
-  swiftCode?: string;
-
   @Prop({ required: false, minLength: 7 })
   sortCode?: string;
 
   @Prop()
-  pfs: string;
+  pensionFundAccountName: string;
 
   @Prop()
-  rsa: string;
+  pensionFundAccountNumber: string;
+
+  @Prop()
+  nhfAccountName: string;
+
+  @Prop()
+  nhfAccountNumber: string;
+
+  @Prop()
+  payeeName: string;
+
+  @Prop()
+  payeeTaxNumber: string;
+
+  @Prop()
+  payeeTaxState: string;
 }
 
 export type BankDetailsDocument = HydratedDocument<BankDetails>;

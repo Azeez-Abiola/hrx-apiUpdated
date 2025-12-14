@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Put, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { ApiBearerAuth, ApiConsumes, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request, Response } from 'express';
 
@@ -17,10 +17,12 @@ import { ImageFileValidationPipe } from '../../core/pipes/image-file-validation.
 import { SessionHistoryService } from '../session/session.service';
 import { SessionHistory } from '../session/session.schema';
 
-import { CreateUserDto } from '../user/dtos/create-user.dto';
+import { UserBioDataDto } from './dtos/user-biodata.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
 import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
 import { UserFilterQueryDto } from './dtos/user-filter.dto';
+import { User } from 'src/core/decorators/user.decorator';
+import { UserDocument } from './schemas/user.schema';
 
 @ApiTags('user')
 @ApiBearerAuth('Authorization')
@@ -80,8 +82,9 @@ export class UserController {
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')
   @ApiCreatedResponse({ description: 'Employee created successfully!.' })
-  create(@UploadedFile(new ImageFileValidationPipe()) file: Express.Multer.File, @Body() createUserDto: CreateUserDto) {
-    return this.userService.createUser(file, createUserDto);
+  @ApiExcludeEndpoint()
+  registerUser(@Req() req: Request, @UploadedFile(new ImageFileValidationPipe()) file: Express.Multer.File, @Body() userBiodataDto: UserBioDataDto) {
+    return this.userService.registerUser(file, userBiodataDto);
   }
 
   @Post(':id/onboard')
@@ -93,9 +96,15 @@ export class UserController {
     example: '671f6a4f14d2c94e7f764abc',
   })
   @ApiOkResponse({ description: 'Onboarding email sent successfully!.' })
+  @ApiExcludeEndpoint()
   sendOnboardingEmail(@Param('id', ObjectIdPipe) userId: mongoose.Types.ObjectId) {
     return this.userService.sendOnboardingEmail(userId);
   }
+
+  @Put('biodata')
+  @Roles([])
+  @ApiOkResponse({ description: 'Employee Biodata Updated Successfully!' })
+  updateUserBiodata(@User() user: UserDocument, @Body() userBiodataDto: UserBioDataDto) {}
 
   @Put(':userId/department/:departmentId')
   @Roles([UserRole.Admin])

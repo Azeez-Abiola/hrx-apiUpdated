@@ -47,7 +47,7 @@ const OnboardingEmail = ({ link, otp, firstName }: Props) => {
 
               <Text className="mt-4 text-base text-left text-[#333333]">
                 <span>
-                  Your <strong>unique access code</strong> is: <strong>UACN-[{otp}]</strong>
+                  Your <strong>unique access code</strong> is: <strong>{otp}</strong>
                 </span>
 
                 <br />

@@ -11,7 +11,7 @@ import { User, UserDocument } from './schemas/user.schema';
 import { ApiResponse } from '../../core/interfaces/api-response.interface';
 import { UtilService } from '../../core/services/util.service';
 
-import { CreateUserDto } from './dtos/create-user.dto';
+import { UserBioDataDto } from './dtos/user-biodata.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
 import { PaginatedDto } from '../../core/dtos/paginated-response.dto';
 import { GuestLoginDto } from '../auth/dtos/guest-login.dto';
@@ -26,6 +26,7 @@ import { MailService } from '../mail/mail.service';
 
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { DepartmentService } from '../department/department.service';
+import { JobApplicant } from '../ats/schema/job-applicant.schema';
 
 @Injectable()
 export class UserService {
@@ -107,14 +108,9 @@ export class UserService {
     };
   }
 
-  async createUser(file: Express.Multer.File, createUserDto: CreateUserDto): Promise<UserDocument> {
+  async registerUser(file: Express.Multer.File, userBiodata: UserBioDataDto): Promise<UserDocument> {
     const user = await this.userModel.findOne({
-      $or: [
-        { email: createUserDto.email },
-        { altEmail: createUserDto.email },
-        { phone: createUserDto.phoneNumber },
-        { altPhone: createUserDto.phoneNumber },
-      ],
+      $or: [{ email: userBiodata.email }, { phone: userBiodata.phoneNumber }],
     });
 
     if (user) {
@@ -127,31 +123,91 @@ export class UserService {
       throw new HttpException('Could not upload the photo!', HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
-    const [firstName, middleName = ''] = createUserDto.otherNames.split(' ');
+    const [firstName, middleName = ''] = userBiodata.otherNames.split(' ');
 
     const payload: Partial<User> = {
       firstName,
       middleName,
       profilePhotoUrl: response.secure_url as string,
-      lastName: createUserDto.surname,
-      gender: createUserDto.sex,
-      email: createUserDto.email,
-      phone: createUserDto.phoneNumber,
-      dateOfBirth: createUserDto.dateOfBirth,
+      lastName: userBiodata.surname,
+      gender: userBiodata.sex,
+      email: userBiodata.email,
+      phone: userBiodata.phoneNumber,
+      dateOfBirth: userBiodata.dateOfBirth,
       role: UserRole.User,
       userStatus: UserStatus.Pending,
       address: {
-        address: createUserDto.homeAddress,
+        street: userBiodata.homeAddress,
         city: '',
         state: '',
       },
       identity: {
-        country: createUserDto.nationality,
+        country: userBiodata.nationality,
         lga: '',
-        state: createUserDto.stateOfOrigin,
+        state: userBiodata.stateOfOrigin,
         placeOfBirth: '',
       },
-      socialLinks: createUserDto.socialLinks,
+      socialLinks: userBiodata.socialLinks,
+    };
+
+    return this.userModel.create(payload);
+  }
+
+  async updateUserBiodata(user: UserDocument, userBiodata: UserBioDataDto): Promise<ApiResponse<UserDocument>> {
+    const response = await this.cloudinaryService.uploadFile(file);
+
+    if (!response) {
+      throw new HttpException('Could not upload the photo!', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    const [firstName, middleName = ''] = userBiodata.otherNames.split(' ');
+
+    const updatedUser = await this.userModel.findByIdAndUpdate(
+      user._id,
+      {
+        $set: {
+          firstName,
+          middleName,
+          profilePhotoUrl: response.secure_url as string,
+          lastName: userBiodata.surname,
+          dateOfBirth: userBiodata.dateOfBirth,
+          role: UserRole.User,
+          address: {
+            address: userBiodata.homeAddress,
+            city: '',
+            state: '',
+          },
+          identity: {
+            country: userBiodata.nationality,
+            lga: '',
+            state: userBiodata.stateOfOrigin,
+            placeOfBirth: '',
+          },
+          socialLinks: userBiodata.socialLinks,
+        },
+      },
+      { new: true },
+    );
+
+    return {
+      success: true,
+      message: 'Employee biodata updated successfully!',
+      data: updatedUser,
+    };
+  }
+
+  async migrateApplicantFromATS(applicant: JobApplicant) {
+    const payload: Partial<User> = {
+      firstName: applicant.firstName,
+      middleName: applicant.middleName,
+      profilePhotoUrl: applicant.profilePhotoUrl,
+      lastName: applicant.lastName,
+      gender: applicant.gender,
+      email: applicant.email,
+      phone: applicant.phone,
+      dateOfBirth: applicant.dateOfBirth,
+      role: UserRole.Guest,
+      userStatus: UserStatus.Pending,
     };
 
     return this.userModel.create(payload);
@@ -225,6 +281,12 @@ export class UserService {
     return this.userModel.findOne({ email }).exec();
   }
 
+  async getUserToMatchApplicantRecord(applicant: JobApplicant) {
+    return this.userModel.findOne({
+      $or: [{ email: applicant.email }, { phone: applicant.phone }, { applicant: applicant._id }],
+    });
+  }
+
   async getOneGuestByLogin(guestLoginDto: GuestLoginDto): Promise<UserDocument | null> {
     return this.userModel.findOne({ email: guestLoginDto.email, otp: guestLoginDto.otp, otpExpiryDate: { $gt: new Date() } }).exec();
   }
@@ -245,7 +307,7 @@ export class UserService {
       throw new BadRequestException('The email has already been sent to the user');
     }
 
-    user.otp = UtilService.generateRandomCode(6);
+    user.otp = 'UACN-' + UtilService.generateRandomCode(6);
     user.otpExpiryDate = moment().add(5, 'days').toDate();
 
     const isSentSuccessfully = await this.mailService.sendMail({

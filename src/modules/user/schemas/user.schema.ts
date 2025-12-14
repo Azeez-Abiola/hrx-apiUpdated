@@ -9,12 +9,16 @@ import { UserRole } from '../enums/user-role.enum';
 import { UserStatus } from '../enums/user-status.enum';
 
 import { Address, AddressSchema } from './address.schema';
+import { BankDetails, BankDetailsSchema } from './bank.schema';
+import { DataConsent, DataConsentSchema } from './data-consent.schema';
+import { Department } from '../../department/department.schema';
+import { Declaration, DeclarationSchema } from './declaration.schema';
+import { EmergencyContact, EmergencyContactSchema } from './emergency-contact.schema';
+import { FamilyDetails, FamilyDetailsSchema } from './family.schema';
 import { Identity, IdentitySchema } from './identity.schema';
 import { MedicalDetails, MedicalDetailsSchema } from './medical-details.schema';
-import { FamilyDetails, FamilyDetailsSchema } from './family.schema';
-import { BankDetails, BankDetailsSchema } from './bank.schema';
 import { NotificationDetails, NotificationDetailsSchema } from './notification.schema';
-import { Department } from '../../department/department.schema';
+import { JobApplicant, JobApplicantSchema } from 'src/modules/ats/schema/job-applicant.schema';
 
 @Schema({ timestamps: true })
 export class User {
@@ -54,14 +58,8 @@ export class User {
   @Prop({ type: String, required: true, unique: true })
   email: string;
 
-  @Prop({ type: String, required: false })
-  altEmail?: string;
-
   @Prop({ type: String, required: true, unique: true })
   phone: string;
-
-  @Prop({ type: String, required: false })
-  altPhone?: string;
 
   @Prop({ type: String, required: false })
   password?: string;
@@ -82,10 +80,13 @@ export class User {
   refreshTokenExpiryDate?: Date;
 
   @Prop({ default: true })
-  isActive?: boolean;
+  isActive: boolean;
 
   @Prop({ type: [String], default: [] })
   socialLinks: string[];
+
+  @Prop({ type: JobApplicantSchema })
+  applicant?: JobApplicant;
 
   @Prop(AddressSchema)
   address: Address;
@@ -93,7 +94,7 @@ export class User {
   @Prop(IdentitySchema)
   identity: Identity;
 
-  @Prop(MedicalDetailsSchema)
+  @Prop({ type: MedicalDetailsSchema })
   medicalDetails?: MedicalDetails;
 
   @Prop({ type: FamilyDetailsSchema })
@@ -104,6 +105,15 @@ export class User {
 
   @Prop({ type: NotificationDetailsSchema })
   notificationDetails?: NotificationDetails;
+
+  @Prop(EmergencyContactSchema)
+  emergencyContact?: EmergencyContact;
+
+  @Prop(DataConsentSchema)
+  dataConsent?: DataConsent;
+
+  @Prop({ type: DeclarationSchema })
+  declaration?: Declaration;
 
   @Prop({ type: mongoose.Schema.ObjectId, ref: 'Department' })
   department?: Department;
@@ -122,8 +132,11 @@ export class User {
 
 export type UserDocumentOverride = {
   address: Types.Subdocument & Address;
+  dataConsent: Types.Subdocument & DataConsent;
+  declaration: Types.Subdocument & Declaration;
   identity: Types.Subdocument & Identity;
   medicalDetails: Types.Subdocument & MedicalDetails;
+  emergencyContact: Types.Subdocument & EmergencyContact;
   familyDetails: Types.Subdocument & FamilyDetails;
   bankDetails: Types.Subdocument & BankDetails;
   notificationDetails: Types.Subdocument & NotificationDetails;

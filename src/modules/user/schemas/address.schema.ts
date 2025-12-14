@@ -6,7 +6,7 @@ export type AddressDocument = HydratedDocument<Address>;
 @Schema()
 export class Address {
   @Prop({ required: true })
-  address: string;
+  street: string;
 
   @Prop({ required: true })
   city: string;

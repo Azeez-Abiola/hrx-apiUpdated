@@ -9,13 +9,19 @@ export class MedicalDetails extends Document {
   bloodGroup: string;
 
   @Prop()
-  genotype: string;
-
-  @Prop()
   allergies: string;
 
   @Prop()
-  medicalHistory: string;
+  hasDisabilityRequiringAccommodation: boolean;
+
+  @Prop()
+  disabilityDetails?: string;
+
+  @Prop()
+  hasSpecialNeedsConsiderations: boolean;
+
+  @Prop()
+  specialNeedsConsiderationDetails?: string;
 }
 
 export const MedicalDetailsSchema = SchemaFactory.createForClass(MedicalDetails);
