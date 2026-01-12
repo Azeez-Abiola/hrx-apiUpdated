@@ -1,13 +1,10 @@
 import _ from 'lodash';
-import { PaginatedDto } from '../dtos/paginated-response.dto';
-import { Parser, FieldInfo } from '@json2csv/plainjs';
-import { ClassConstructor, plainToInstance, Transform, TransformPlainToInstance } from 'class-transformer';
 
-const SAMPLE_SIZES = {
-  ALPHA: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
-  ALPHANUMERIC: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
-  NUMERIC: '0123456789',
-};
+import { Parser, FieldInfo } from '@json2csv/plainjs';
+import { ClassConstructor, plainToInstance, Transform } from 'class-transformer';
+
+import { PaginatedDto } from '../dtos/paginated-response.dto';
+import { SAMPLE_SIZES } from '../utils/constants';
 
 export class UtilService {
   static generateRandomCode = (digitLength: number, sampleSize: string = SAMPLE_SIZES.ALPHANUMERIC) => {
@@ -34,17 +31,21 @@ export class UtilService {
 
       return csv;
     } catch (error) {
+      console.log(error);
+
       return [];
     }
   };
 
-  static transformJsonValue = <T>(cls?: ClassConstructor<unknown>) => {
-    return Transform(({ value }) => {
+  static transformJsonValue = (cls?: ClassConstructor<unknown>) => {
+    return Transform(({ value }: { value: unknown }) => {
       if (typeof value === 'string') {
         try {
-          const parsed = JSON.parse(value);
+          const parsed: unknown = JSON.parse(value);
           return cls ? plainToInstance(cls, parsed) : parsed;
-        } catch (_) {
+        } catch (error) {
+          console.log(error);
+
           return value;
         }
       }
