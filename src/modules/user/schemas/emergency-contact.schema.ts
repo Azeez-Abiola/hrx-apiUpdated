@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, HydratedDocument } from 'mongoose';
+import { HydratedDocument } from 'mongoose';
 
 @Schema()
-export class EmergencyContact extends Document {
+export class EmergencyContact {
   @Prop()
   name: string;
 
@@ -17,6 +17,9 @@ export class EmergencyContact extends Document {
 
   @Prop()
   email: string;
+
+  @Prop()
+  signatureUrl: string;
 }
 
 export type EmergencyContactDocument = HydratedDocument<EmergencyContact>;

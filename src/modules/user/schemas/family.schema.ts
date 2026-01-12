@@ -1,11 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 
 import { MaritalStatus } from '../enums/marital-status.enum';
 import { NextOfKin, NextOfKinSchema } from './next-of-kin.schema';
 
 @Schema()
-export class FamilyDetails extends Document {
+export class FamilyDetails {
   @Prop({ type: String, required: true, enum: [MaritalStatus.Single, MaritalStatus.Married, MaritalStatus.Divorced, MaritalStatus.Widowed] })
   maritalStatus: MaritalStatus;
 
@@ -16,7 +16,7 @@ export class FamilyDetails extends Document {
   spouseName?: string;
 
   @Prop()
-  numberOfChildren: number;
+  numberOfChildren?: number;
 
   @Prop([NextOfKinSchema])
   nextOfKin: NextOfKin[];

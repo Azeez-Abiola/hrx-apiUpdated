@@ -32,6 +32,9 @@ export class BankDetails extends Document {
 
   @Prop()
   payeeTaxState: string;
+
+  @Prop()
+  signatureUrl: string;
 }
 
 export type BankDetailsDocument = HydratedDocument<BankDetails>;

@@ -35,7 +35,7 @@ function setupSwagger(app: NestExpressApplication) {
 }
 
 function setupMiddleware(app: NestExpressApplication) {
-  app.useGlobalPipes(new ValidationPipe({ transform: true }));
+  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
   app.setGlobalPrefix('/api');
 
   app.enableCors();

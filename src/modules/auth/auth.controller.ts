@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Request } from 'express';
 
 import { Public } from './decorators/public.decorator';
 import { AuthService } from './auth.service';
@@ -14,13 +15,13 @@ export class AuthController {
 
   @Post('login/user')
   @ApiOkResponse({ description: 'User login success!' })
-  userLogin(@Req() req, @Body() loginDto: UserLoginDto) {
+  userLogin(@Req() req: Request, @Body() loginDto: UserLoginDto) {
     return this.authService.userLogin(req, loginDto);
   }
 
   @Post('login/guest')
   @ApiOkResponse({ description: 'Guest login success!' })
-  guestLogin(@Req() req, @Body() loginDto: GuestLoginDto) {
+  guestLogin(@Req() req: Request, @Body() loginDto: GuestLoginDto) {
     return this.authService.guestLogin(req, loginDto);
   }
 

@@ -1,28 +1,35 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { ApiBearerAuth, ApiConsumes, ApiCreatedResponse, ApiExcludeEndpoint, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Get, Param, Post, Put, Query, Req, Res, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { Request, Response } from 'express';
 
 import mongoose from 'mongoose';
 
-import { UserService } from '../user/user.service';
+import { UserDocument } from './schemas/user.schema';
 import { UserRole } from './enums/user-role.enum';
-
-import { Roles } from '../auth/decorators/role.decorator';
-import { ApiPaginatedResponse } from '../../core/decorators/api-paginated-response.decorator';
-
-import { ObjectIdPipe } from '../../core/pipes/object-id.pipe';
-import { ImageFileValidationPipe } from '../../core/pipes/image-file-validation.pipe';
+import { UserService } from '../user/user.service';
 
 import { SessionHistoryService } from '../session/session.service';
 import { SessionHistory } from '../session/session.schema';
 
-import { UserBioDataDto } from './dtos/user-biodata.dto';
+import { ApiPaginatedResponse } from '../../core/decorators/api-paginated-response.decorator';
+import { User } from '../../core/decorators/user.decorator';
+import { Roles } from '../auth/decorators/role.decorator';
+
+import { ObjectIdPipe } from '../../core/pipes/object-id.pipe';
+import { ImageFileValidationPipe } from '../../core/pipes/image-file-validation.pipe';
+import { MultiImageFileValidationPipe } from '../../core/pipes/multi-image-file-validation.pipe';
+
+import { CreateBankDetailsDto } from './dtos/bank-details.dto';
+import { CreateInsuranceDataDto } from './dtos/insurance.dto';
+import { EmergencyContactDto } from './dtos/emergency-contact.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
-import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
+import { UserBioDataDto } from './dtos/user-biodata.dto';
 import { UserFilterQueryDto } from './dtos/user-filter.dto';
-import { User } from 'src/core/decorators/user.decorator';
-import { UserDocument } from './schemas/user.schema';
+import { PaginationQueryDto } from '../../core/dtos/pagination-query.dto';
+
+import { PROFILE_IMAGE_FIELDS } from '../../core/utils/constants';
+import { ProfileImage } from './interfaces/profile.interface';
 
 @ApiTags('user')
 @ApiBearerAuth('Authorization')
@@ -32,6 +39,118 @@ export class UserController {
     private readonly userService: UserService,
     private readonly sessionHistoryService: SessionHistoryService,
   ) {}
+
+  @Post()
+  @Roles([UserRole.Admin])
+  @UseInterceptors(FileFieldsInterceptor(PROFILE_IMAGE_FIELDS))
+  @ApiConsumes('multipart/form-data')
+  @ApiCreatedResponse({ description: 'Employee created successfully!.' })
+  registerUser(@UploadedFiles(new MultiImageFileValidationPipe()) images: ProfileImage, @Body() userBiodataDto: UserBioDataDto) {
+    return this.userService.registerUser({
+      images,
+      userBiodata: userBiodataDto,
+    });
+  }
+
+  @Put('biodata')
+  @Roles([])
+  @UseInterceptors(FileFieldsInterceptor(PROFILE_IMAGE_FIELDS))
+  @ApiConsumes('multipart/form-data')
+  @ApiOkResponse({ description: 'Employee Biodata Updated Successfully!' })
+  updateUserBiodata(
+    @UploadedFiles(new MultiImageFileValidationPipe()) images: ProfileImage,
+    @User() currentUser: UserDocument,
+    @Body() userBiodataDto: UserBioDataDto,
+  ) {
+    return this.userService.updateUserBiodata({
+      images,
+      currentUser,
+      userBiodata: userBiodataDto,
+    });
+  }
+
+  @Put('data-consent')
+  @Roles([UserRole.User])
+  @UseInterceptors(FileInterceptor('signature'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOkResponse({ description: 'Employee Data Consent Updated Successfully!' })
+  @ApiBody({
+    description: 'User signature file (PNG or JPG)',
+    schema: {
+      type: 'object',
+      properties: {
+        signature: {
+          type: 'string',
+          format: 'binary',
+          description: 'Signature image file to upload',
+        },
+      },
+      required: ['signature'],
+    },
+  })
+  updateUserDataConsent(@UploadedFile(new ImageFileValidationPipe()) signature: Express.Multer.File, @User() user: UserDocument) {
+    return this.userService.updateUserDataConsent(user, signature);
+  }
+
+  @Put('banking-information')
+  @Roles([UserRole.User])
+  @UseInterceptors(FileInterceptor('signature'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOkResponse({ description: 'Employee Banking Information Updated Successfully!' })
+  updateUserBankingInformation(
+    @Body() bankDetailsDto: CreateBankDetailsDto,
+    @UploadedFile(new ImageFileValidationPipe()) signature: Express.Multer.File,
+    @User() user: UserDocument,
+  ) {
+    return this.userService.updateUserBankingInformation({
+      currentUser: user,
+      bankingInformation: bankDetailsDto,
+      signature,
+    });
+  }
+
+  @Put('emergency-contact')
+  @Roles([UserRole.User])
+  @UseInterceptors(FileInterceptor('signature'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOkResponse({ description: 'Employee Emergency Contact Updated Successfully!' })
+  updateUserEmergencyContact(
+    @UploadedFile(new ImageFileValidationPipe()) signature: Express.Multer.File,
+    @Body() emergencyContactDto: EmergencyContactDto,
+    @User() user: UserDocument,
+  ) {
+    return this.userService.updateUserEmergencyContact({
+      currentUser: user,
+      signature,
+      emergencyContact: emergencyContactDto,
+    });
+  }
+
+  @Put('medical-consent')
+  @Roles([UserRole.User])
+  @UseInterceptors(FileInterceptor('signature'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOkResponse({ description: 'Employee Medical Consent Updated Successfully!' })
+  updateUserMedicalConsent(@UploadedFile(new ImageFileValidationPipe()) signature: Express.Multer.File, @User() user: UserDocument) {
+    return this.userService.updateUserMedicalConsent(user, signature);
+  }
+
+  @Put('insurance-data')
+  @Roles([UserRole.User])
+  @UseInterceptors(FileInterceptor('signature'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOkResponse({ description: 'Employee Insurance Data Updated Successfully!' })
+  updateUserInsuranceData(
+    @UploadedFile(new ImageFileValidationPipe()) signature: Express.Multer.File,
+    @Body() createInsuranceDto: CreateInsuranceDataDto,
+    @User() user: UserDocument,
+  ) {
+    return this.userService.updateUserInsuranceData({
+      currentUser: user,
+      signature,
+      insuranceData: createInsuranceDto,
+    });
+  }
 
   @Get(':id/download')
   @Roles([UserRole.Admin])
@@ -77,16 +196,6 @@ export class UserController {
     return this.userService.getAllUsers(userFilterQueryDto);
   }
 
-  @Post()
-  @Roles([UserRole.Admin])
-  @UseInterceptors(FileInterceptor('file'))
-  @ApiConsumes('multipart/form-data')
-  @ApiCreatedResponse({ description: 'Employee created successfully!.' })
-  @ApiExcludeEndpoint()
-  registerUser(@Req() req: Request, @UploadedFile(new ImageFileValidationPipe()) file: Express.Multer.File, @Body() userBiodataDto: UserBioDataDto) {
-    return this.userService.registerUser(file, userBiodataDto);
-  }
-
   @Post(':id/onboard')
   @Roles([UserRole.Admin])
   @ApiParam({
@@ -96,15 +205,9 @@ export class UserController {
     example: '671f6a4f14d2c94e7f764abc',
   })
   @ApiOkResponse({ description: 'Onboarding email sent successfully!.' })
-  @ApiExcludeEndpoint()
   sendOnboardingEmail(@Param('id', ObjectIdPipe) userId: mongoose.Types.ObjectId) {
     return this.userService.sendOnboardingEmail(userId);
   }
-
-  @Put('biodata')
-  @Roles([])
-  @ApiOkResponse({ description: 'Employee Biodata Updated Successfully!' })
-  updateUserBiodata(@User() user: UserDocument, @Body() userBiodataDto: UserBioDataDto) {}
 
   @Put(':userId/department/:departmentId')
   @Roles([UserRole.Admin])

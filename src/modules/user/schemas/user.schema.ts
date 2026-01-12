@@ -16,9 +16,11 @@ import { Declaration, DeclarationSchema } from './declaration.schema';
 import { EmergencyContact, EmergencyContactSchema } from './emergency-contact.schema';
 import { FamilyDetails, FamilyDetailsSchema } from './family.schema';
 import { Identity, IdentitySchema } from './identity.schema';
+import { JobApplicant, JobApplicantSchema } from '../../../modules/ats/schema/job-applicant.schema';
 import { MedicalDetails, MedicalDetailsSchema } from './medical-details.schema';
+import { MedicalConsent, MedicalConsentSchema } from './medical-consent.schema';
 import { NotificationDetails, NotificationDetailsSchema } from './notification.schema';
-import { JobApplicant, JobApplicantSchema } from 'src/modules/ats/schema/job-applicant.schema';
+import { InsuranceData, InsuranceDataSchema } from './insurance-data.schema';
 
 @Schema({ timestamps: true })
 export class User {
@@ -27,6 +29,9 @@ export class User {
 
   @Prop({ type: String, required: true })
   profilePhotoUrl: string;
+
+  @Prop({ type: String, required: false })
+  signatureUrl?: string;
 
   @Prop({ type: String, required: true })
   firstName: string;
@@ -112,8 +117,14 @@ export class User {
   @Prop(DataConsentSchema)
   dataConsent?: DataConsent;
 
+  @Prop(MedicalConsentSchema)
+  medicalConsent?: MedicalConsent;
+
   @Prop({ type: DeclarationSchema })
   declaration?: Declaration;
+
+  @Prop({ type: InsuranceDataSchema })
+  insuranceData?: InsuranceData;
 
   @Prop({ type: mongoose.Schema.ObjectId, ref: 'Department' })
   department?: Department;
@@ -132,13 +143,15 @@ export class User {
 
 export type UserDocumentOverride = {
   address: Types.Subdocument & Address;
+  bankDetails: Types.Subdocument & BankDetails;
   dataConsent: Types.Subdocument & DataConsent;
   declaration: Types.Subdocument & Declaration;
-  identity: Types.Subdocument & Identity;
-  medicalDetails: Types.Subdocument & MedicalDetails;
   emergencyContact: Types.Subdocument & EmergencyContact;
   familyDetails: Types.Subdocument & FamilyDetails;
-  bankDetails: Types.Subdocument & BankDetails;
+  identity: Types.Subdocument & Identity;
+  insuranceData: Types.Subdocument & InsuranceData;
+  medicalConsent: Types.Subdocument & MedicalConsent;
+  medicalDetails: Types.Subdocument & MedicalDetails;
   notificationDetails: Types.Subdocument & NotificationDetails;
 };
 

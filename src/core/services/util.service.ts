@@ -1,6 +1,7 @@
 import _ from 'lodash';
 import { PaginatedDto } from '../dtos/paginated-response.dto';
 import { Parser, FieldInfo } from '@json2csv/plainjs';
+import { ClassConstructor, plainToInstance, Transform, TransformPlainToInstance } from 'class-transformer';
 
 const SAMPLE_SIZES = {
   ALPHA: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
@@ -35,5 +36,20 @@ export class UtilService {
     } catch (error) {
       return [];
     }
+  };
+
+  static transformJsonValue = <T>(cls?: ClassConstructor<unknown>) => {
+    return Transform(({ value }) => {
+      if (typeof value === 'string') {
+        try {
+          const parsed = JSON.parse(value);
+          return cls ? plainToInstance(cls, parsed) : parsed;
+        } catch (_) {
+          return value;
+        }
+      }
+
+      return cls ? plainToInstance(cls, value) : value;
+    });
   };
 }

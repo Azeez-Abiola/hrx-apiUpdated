@@ -1,9 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 import { Address, AddressSchema } from './address.schema';
 
 @Schema()
-export class Referee extends Document {
+export class Referee {
   @Prop()
   name: string;
 

@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsDate, IsNotEmpty, IsPhoneNumber, IsString, ValidateNested } from 'class-validator';
 import { AddressDto } from './address.dto';
@@ -34,11 +34,11 @@ export class NextOfKinDto {
   @Type(() => AddressDto)
   address: AddressDto;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: '1985-06-15',
     description: 'Date of birth of the next of kin',
   })
   @IsDate()
   @Type(() => Date)
-  dateOfBirth?: Date;
+  dateOfBirth: Date;
 }

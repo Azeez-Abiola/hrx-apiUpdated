@@ -5,92 +5,158 @@ import {
   IsDate,
   IsEmail,
   IsEnum,
-  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPhoneNumber,
   IsString,
   MaxDate,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { RefereeDto } from './referee.dto';
 
 import moment from 'moment';
 
+import { UtilService } from '../../../core/services/util.service';
 import { Gender } from '../enums/gender.enum';
 import { MaritalStatus } from '../enums/marital-status.enum';
 import { NextOfKinDto } from './next-of-kin.dto';
+import { RefereeDto } from './referee.dto';
 
 export class UserBioDataDto {
-  @ApiProperty({ type: 'string', format: 'binary' })
-  file: Express.Multer.File;
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    description: 'Passport photograph or profile image',
+  })
+  profilePicture: Express.Multer.File;
 
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    description: 'User signature image file (PNG or JPG)',
+  })
+  signature: Express.Multer.File;
+
+  @ApiProperty({
+    example: 'John Michael',
+    description: 'Other names',
+  })
   @IsString()
-  @ApiProperty({ type: String, example: 'John', description: 'First Name' })
   otherNames: string;
 
+  @ApiProperty({
+    example: 'Doe',
+    description: 'Surname / Last name',
+  })
   @IsString()
-  @ApiProperty({ type: String, example: 'Doe', description: 'Last Name' })
   surname: string;
 
+  @ApiProperty({
+    example: '12 Allen Avenue, Ikeja, Lagos',
+    description: 'Home address',
+  })
   @IsString()
-  @ApiProperty({ type: String, description: 'Home Address' })
   homeAddress: string;
 
+  @ApiProperty({
+    example: '+2348012345678',
+    description: 'Nigerian phone number',
+  })
   @IsPhoneNumber('NG', { message: 'Invalid Nigerian phone number' })
-  @ApiProperty({ type: String, description: 'Phone Number' })
   phoneNumber: string;
 
+  @ApiProperty({
+    enum: Gender,
+    example: Gender.Male,
+    description: 'Gender',
+  })
   @IsEnum(Gender, { message: `Gender must be ${Gender.Male} or ${Gender.Female}` })
-  @ApiProperty({ type: String, description: 'Gender', example: 'Male' })
   sex: Gender;
 
+  @ApiProperty({
+    example: 'john.doe@email.com',
+    description: 'Email address',
+  })
   @IsEmail()
-  @ApiProperty({ type: String, description: 'Email Address' })
   email: string;
 
-  @Type(() => Date)
-  @IsDate()
-  @MaxDate(moment().subtract(18, 'y').toDate(), { message: 'Employee must be at least 18 years old' })
   @ApiProperty({
     type: String,
     format: 'date',
     example: '1998-04-15',
-    description: 'Date of Birth (YYYY-MM-DD)',
+    description: 'Date of birth (must be at least 18 years old)',
+  })
+  @Type(() => Date)
+  @IsDate()
+  @MaxDate(moment().subtract(18, 'years').toDate(), {
+    message: 'Employee must be at least 18 years old',
   })
   dateOfBirth: Date;
 
+  @ApiProperty({
+    example: 'Nigerian',
+    description: 'Nationality',
+  })
   @IsString()
-  @ApiProperty({ type: String, description: 'Nationality', example: 'Nigerian' })
   nationality: string;
 
+  @ApiProperty({
+    example: 'Lagos',
+    description: 'State of origin',
+  })
   @IsString()
-  @ApiProperty({ type: String, description: 'State of Origin', example: 'Lagos' })
   stateOfOrigin: string;
 
+  @ApiProperty({
+    enum: MaritalStatus,
+    example: MaritalStatus.Single,
+    description: 'Marital status',
+  })
   @IsEnum(MaritalStatus)
-  @IsNotEmpty()
   maritalStatus: MaritalStatus;
 
-  @IsOptional()
-  @IsDate()
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    example: '2020-06-10',
+    description: 'Date of marriage (required if married)',
+  })
+  @ValidateIf((o: UserBioDataDto) => o.maritalStatus === MaritalStatus.Married)
   @Type(() => Date)
+  @IsDate()
+  @MaxDate(moment().toDate())
   dateOfMarriage?: Date;
 
-  @IsOptional()
+  @ApiPropertyOptional({
+    example: 'Jane Doe',
+    description: 'Spouse name (required if married)',
+  })
+  @ValidateIf((o: UserBioDataDto) => o.maritalStatus === MaritalStatus.Married)
   @IsString()
   spouseName?: string;
 
+  @ApiProperty({
+    example: 2,
+    minimum: 0,
+    description: 'Number of children',
+  })
+  @ValidateIf((o: UserBioDataDto) => o.maritalStatus === MaritalStatus.Married)
   @IsNumber()
   @Min(0)
-  numberOfChildren: number;
+  numberOfChildren?: number;
 
+  @ApiProperty({
+    type: () => [NextOfKinDto],
+    minItems: 1,
+    description: 'Next of kin details',
+  })
+  @UtilService.transformJsonValue(NextOfKinDto)
   @IsArray()
+  @ArrayMinSize(1)
   @ValidateNested({ each: true })
-  @Type(() => NextOfKinDto)
   nextOfKin: NextOfKinDto[];
 
   @ApiPropertyOptional({
@@ -105,6 +171,7 @@ export class UserBioDataDto {
     example: 1.75,
     description: 'Height in metres',
   })
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   heightInMetres: number;
@@ -113,6 +180,7 @@ export class UserBioDataDto {
     example: 70,
     description: 'Weight in kilograms',
   })
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   weightInKilograms: number;
@@ -121,14 +189,15 @@ export class UserBioDataDto {
     example: false,
     description: 'Whether the applicant has a conflict of interest',
   })
+  @Type(() => Boolean)
   @IsBoolean()
   isConflicted: boolean;
 
   @ApiPropertyOptional({
     example: 'Conflict with XYZ organization',
-    description: 'Details of the conflict if any',
+    description: 'Conflict details (required if conflicted)',
   })
-  @IsOptional()
+  @ValidateIf((o: UserBioDataDto) => o.isConflicted)
   @IsString()
   conflictDetails?: string;
 
@@ -136,13 +205,13 @@ export class UserBioDataDto {
     example: 'Brother-in-law',
     description: 'Relationship with the conflicted entity',
   })
-  @IsOptional()
+  @ValidateIf((o: UserBioDataDto) => o.isConflicted)
   @IsString()
   relationshipWithConflictedEntity?: string;
 
   @ApiPropertyOptional({
     example: 'Minor traffic offence in 2019',
-    description: 'Details of any past conviction',
+    description: 'Conviction details if any',
   })
   @IsOptional()
   @IsString()
@@ -153,9 +222,9 @@ export class UserBioDataDto {
     minItems: 2,
     description: 'List of referees (minimum of 2 required)',
   })
+  @UtilService.transformJsonValue(RefereeDto)
   @IsArray()
   @ArrayMinSize(2)
   @ValidateNested({ each: true })
-  @Type(() => RefereeDto)
   referees: RefereeDto[];
 }

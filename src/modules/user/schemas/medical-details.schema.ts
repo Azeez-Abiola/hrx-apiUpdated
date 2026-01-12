@@ -1,10 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, HydratedDocument } from 'mongoose';
+import { HydratedDocument } from 'mongoose';
 
 export type MedicalDetailsDocument = HydratedDocument<MedicalDetails>;
 
 @Schema()
-export class MedicalDetails extends Document {
+export class MedicalDetails {
   @Prop()
   bloodGroup: string;
 

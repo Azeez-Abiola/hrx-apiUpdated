@@ -3,7 +3,7 @@ import { Document, HydratedDocument, Types } from 'mongoose';
 import { Referee, RefereeSchema } from './referee.schema';
 
 @Schema()
-export class Declaration extends Document {
+export class Declaration {
   @Prop()
   disability?: string;
 

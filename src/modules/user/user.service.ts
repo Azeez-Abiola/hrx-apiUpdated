@@ -4,14 +4,12 @@ import _ from 'lodash';
 
 import * as bcrypt from 'bcrypt';
 
-import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 
 import { User, UserDocument } from './schemas/user.schema';
 import { ApiResponse } from '../../core/interfaces/api-response.interface';
-import { UtilService } from '../../core/services/util.service';
 
-import { UserBioDataDto } from './dtos/user-biodata.dto';
 import { UpdateSecurityDto } from './dtos/update-security.dto';
 import { PaginatedDto } from '../../core/dtos/paginated-response.dto';
 import { GuestLoginDto } from '../auth/dtos/guest-login.dto';
@@ -22,11 +20,15 @@ import OnboardingEmail from '../../emails/onboarding.email';
 import { UserRole } from './enums/user-role.enum';
 import { UserStatus } from './enums/user-status.enum';
 import { Gender } from './enums/gender.enum';
-import { MailService } from '../mail/mail.service';
 
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { DepartmentService } from '../department/department.service';
-import { JobApplicant } from '../ats/schema/job-applicant.schema';
+import { MailService } from '../mail/mail.service';
+import { UtilService } from '../../core/services/util.service';
+
+import { JobApplicant, JobApplicantDocument } from '../ats/schema/job-applicant.schema';
+import { ProfileBanking, ProfileCreation, ProfileEmergencyContact, ProfileInsurance, ProfileUpdate } from './interfaces/profile.interface';
+import { USER_ONBOARDING_URL } from '../../core/utils/constants';
 
 @Injectable()
 export class UserService {
@@ -108,82 +110,141 @@ export class UserService {
     };
   }
 
-  async registerUser(file: Express.Multer.File, userBiodata: UserBioDataDto): Promise<UserDocument> {
-    const user = await this.userModel.findOne({
-      $or: [{ email: userBiodata.email }, { phone: userBiodata.phoneNumber }],
+  async registerUser(profileCreation: ProfileCreation): Promise<ApiResponse<UserDocument>> {
+    let user = await this.userModel.findOne({
+      $or: [{ email: profileCreation.userBiodata.email }, { phone: profileCreation.userBiodata.phoneNumber }],
     });
 
     if (user) {
-      throw new HttpException('A user with the given email/phone number already exists', HttpStatus.BAD_REQUEST);
+      throw new BadRequestException('A user with the given email/phone number already exists');
     }
 
-    const response = await this.cloudinaryService.uploadFile(file);
+    const [profilePicture, signature] = await Promise.all([
+      this.cloudinaryService.uploadFile(profileCreation.images.profilePicture[0]),
+      this.cloudinaryService.uploadFile(profileCreation.images.signature[0]),
+    ]);
 
-    if (!response) {
-      throw new HttpException('Could not upload the photo!', HttpStatus.INTERNAL_SERVER_ERROR);
+    if (!profilePicture || !signature) {
+      throw new InternalServerErrorException('An unexpected error occured while processing the images!');
     }
 
-    const [firstName, middleName = ''] = userBiodata.otherNames.split(' ');
+    const [firstName, middleName = ''] = profileCreation.userBiodata.otherNames.split(' ');
 
-    const payload: Partial<User> = {
+    user = await this.userModel.create({
+      profilePhotoUrl: <string>profilePicture.secure_url,
+      signatureUrl: <string>signature.secure_url,
+
+      lastName: profileCreation.userBiodata.surname,
       firstName,
       middleName,
-      profilePhotoUrl: response.secure_url as string,
-      lastName: userBiodata.surname,
-      gender: userBiodata.sex,
-      email: userBiodata.email,
-      phone: userBiodata.phoneNumber,
-      dateOfBirth: userBiodata.dateOfBirth,
-      role: UserRole.User,
-      userStatus: UserStatus.Pending,
+
       address: {
-        street: userBiodata.homeAddress,
+        street: profileCreation.userBiodata.homeAddress,
         city: '',
         state: '',
       },
+
+      phone: profileCreation.userBiodata.phoneNumber,
+      email: profileCreation.userBiodata.email,
+      gender: profileCreation.userBiodata.sex,
+
+      dateOfBirth: profileCreation.userBiodata.dateOfBirth,
+      role: UserRole.User,
+
       identity: {
-        country: userBiodata.nationality,
+        country: profileCreation.userBiodata.nationality,
+        state: profileCreation.userBiodata.stateOfOrigin,
         lga: '',
-        state: userBiodata.stateOfOrigin,
         placeOfBirth: '',
       },
-      socialLinks: userBiodata.socialLinks,
-    };
 
-    return this.userModel.create(payload);
+      familyDetails: {
+        maritalStatus: profileCreation.userBiodata.maritalStatus,
+        spouseName: profileCreation.userBiodata.spouseName,
+        dateOfMarriage: profileCreation.userBiodata.dateOfMarriage,
+        nextOfKin: profileCreation.userBiodata.nextOfKin,
+        numberOfChildren: profileCreation.userBiodata.numberOfChildren,
+      },
+
+      declaration: {
+        disability: profileCreation.userBiodata.disability,
+        heightInMetres: profileCreation.userBiodata.heightInMetres,
+        weightInKilograms: profileCreation.userBiodata.weightInKilograms,
+
+        isConflicted: profileCreation.userBiodata.isConflicted,
+        conflictDetails: profileCreation.userBiodata.conflictDetails,
+        relationshipWithConflictedEntity: profileCreation.userBiodata.relationshipWithConflictedEntity,
+
+        convictionDetails: profileCreation.userBiodata.convictionDetails,
+        referees: profileCreation.userBiodata.referees,
+      },
+
+      socialLinks: [],
+    });
+
+    return {
+      success: true,
+      message: 'Employee created successfully!',
+      data: user,
+    };
   }
 
-  async updateUserBiodata(user: UserDocument, userBiodata: UserBioDataDto): Promise<ApiResponse<UserDocument>> {
-    const response = await this.cloudinaryService.uploadFile(file);
+  async updateUserBiodata(profileUpdate: ProfileUpdate): Promise<ApiResponse<UserDocument>> {
+    const [profilePicture, signature] = await Promise.all([
+      this.cloudinaryService.uploadFile(profileUpdate.images.profilePicture[0]),
+      this.cloudinaryService.uploadFile(profileUpdate.images.signature[0]),
+    ]);
 
-    if (!response) {
-      throw new HttpException('Could not upload the photo!', HttpStatus.INTERNAL_SERVER_ERROR);
+    if (!profilePicture || !signature) {
+      throw new InternalServerErrorException('An unexpected error occured while processing the images!');
     }
 
-    const [firstName, middleName = ''] = userBiodata.otherNames.split(' ');
+    const [firstName, middleName = ''] = profileUpdate.userBiodata.otherNames.split(' ');
 
     const updatedUser = await this.userModel.findByIdAndUpdate(
-      user._id,
+      profileUpdate.currentUser._id,
       {
         $set: {
+          profilePhotoUrl: <string>profilePicture.secure_url,
+          signatureUrl: <string>signature.secure_url,
+
           firstName,
           middleName,
-          profilePhotoUrl: response.secure_url as string,
-          lastName: userBiodata.surname,
-          dateOfBirth: userBiodata.dateOfBirth,
+          lastName: profileUpdate.userBiodata.surname,
+          phone: profileUpdate.userBiodata.phoneNumber,
+          dateOfBirth: profileUpdate.userBiodata.dateOfBirth,
           role: UserRole.User,
           address: {
-            address: userBiodata.homeAddress,
+            street: profileUpdate.userBiodata.homeAddress,
             city: '',
             state: '',
           },
           identity: {
-            country: userBiodata.nationality,
+            country: profileUpdate.userBiodata.nationality,
             lga: '',
-            state: userBiodata.stateOfOrigin,
+            state: profileUpdate.userBiodata.stateOfOrigin,
             placeOfBirth: '',
           },
-          socialLinks: userBiodata.socialLinks,
+          familyDetails: {
+            maritalStatus: profileUpdate.userBiodata.maritalStatus,
+            spouseName: profileUpdate.userBiodata.spouseName,
+            dateOfMarriage: profileUpdate.userBiodata.dateOfMarriage,
+            nextOfKin: profileUpdate.userBiodata.nextOfKin,
+            numberOfChildren: profileUpdate.userBiodata.numberOfChildren,
+          },
+          declaration: {
+            disability: profileUpdate.userBiodata.disability,
+            heightInMetres: profileUpdate.userBiodata.heightInMetres,
+            weightInKilograms: profileUpdate.userBiodata.weightInKilograms,
+
+            isConflicted: profileUpdate.userBiodata.isConflicted,
+            conflictDetails: profileUpdate.userBiodata.conflictDetails,
+            relationshipWithConflictedEntity: profileUpdate.userBiodata.relationshipWithConflictedEntity,
+
+            convictionDetails: profileUpdate.userBiodata.convictionDetails,
+            referees: profileUpdate.userBiodata.referees,
+          },
+          socialLinks: [],
         },
       },
       { new: true },
@@ -192,7 +253,161 @@ export class UserService {
     return {
       success: true,
       message: 'Employee biodata updated successfully!',
-      data: updatedUser,
+      data: updatedUser!,
+    };
+  }
+
+  async updateUserDataConsent(user: UserDocument, signature: Express.Multer.File): Promise<ApiResponse<UserDocument>> {
+    const response = await this.cloudinaryService.uploadFile(signature);
+
+    if (!response) {
+      throw new InternalServerErrorException('An unexpected error occured while processing the signature!');
+    }
+
+    const updatedUser = await this.userModel.findByIdAndUpdate(
+      user._id,
+      {
+        $set: {
+          dataConsent: {
+            signatureUrl: <string>response.secure_url,
+            consentDate: moment().toDate(),
+          },
+        },
+      },
+      { new: true },
+    );
+
+    return {
+      success: true,
+      message: 'Employee data consent updated successfully!',
+      data: updatedUser!,
+    };
+  }
+
+  async updateUserBankingInformation(profileBanking: ProfileBanking) {
+    const response = await this.cloudinaryService.uploadFile(profileBanking.signature);
+
+    if (!response) {
+      throw new InternalServerErrorException('An unexpected error occured while processing the signature!');
+    }
+
+    const updatedUser = await this.userModel.findByIdAndUpdate(
+      profileBanking.currentUser._id,
+      {
+        $set: {
+          bankName: profileBanking.bankingInformation.bankName,
+          accountNumber: profileBanking.bankingInformation.accountNumber,
+          sortCode: profileBanking.bankingInformation.sortCode,
+          pensionFundAccountName: profileBanking.bankingInformation.pensionFundAccountName,
+          pensionFundAccountNumber: profileBanking.bankingInformation.pensionFundAccountNumber,
+          nhfAccountName: profileBanking.bankingInformation.nhfAccountName,
+          nhfAccountNumber: profileBanking.bankingInformation.nhfAccountNumber,
+          payeeName: profileBanking.bankingInformation.payeeName,
+          payeeTaxNumber: profileBanking.bankingInformation.payeeTaxNumber,
+          payeeTaxState: profileBanking.bankingInformation.payeeTaxState,
+          signatureUrl: <string>response.secure_url,
+        },
+      },
+      { $new: true },
+    );
+
+    return {
+      success: true,
+      message: 'Employee banking information updated successfully!',
+      data: updatedUser!,
+    };
+  }
+
+  async updateUserEmergencyContact(profileEmergencyContact: ProfileEmergencyContact) {
+    const response = await this.cloudinaryService.uploadFile(profileEmergencyContact.signature);
+
+    if (!response) {
+      throw new InternalServerErrorException('An unexpected error occured while processing the signature!');
+    }
+
+    const updatedUser = await this.userModel.findByIdAndUpdate(
+      profileEmergencyContact.currentUser._id,
+      {
+        $set: {
+          medicalDetails: {
+            bloodGroup: profileEmergencyContact.emergencyContact.bloodGroup,
+            allergies: profileEmergencyContact.emergencyContact.allergies,
+            hasDisabilityRequiringAccommodation: profileEmergencyContact.emergencyContact.hasDisabilityRequiringAccommodation,
+            disabilityDetails: profileEmergencyContact.emergencyContact.disabilityDetails,
+            hasSpecialNeedsConsiderations: profileEmergencyContact.emergencyContact.hasSpecialNeedsConsiderations,
+            specialNeedsConsiderationDetails: profileEmergencyContact.emergencyContact.specialNeedsConsiderationDetails,
+          },
+          emergencyContact: {
+            name: profileEmergencyContact.emergencyContact.name,
+            relationship: profileEmergencyContact.emergencyContact.relationship,
+            primaryPhoneNumber: profileEmergencyContact.emergencyContact.primaryPhoneNumber,
+            secondaryPhoneNumber: profileEmergencyContact.emergencyContact.secondaryPhoneNumber,
+            email: profileEmergencyContact.emergencyContact.email,
+            signatureUrl: <string>response.secure_url,
+          },
+        },
+      },
+      { $new: true },
+    );
+
+    return {
+      success: true,
+      message: 'Employee banking information updated successfully!',
+      data: updatedUser!,
+    };
+  }
+
+  async updateUserMedicalConsent(user: UserDocument, signature: Express.Multer.File): Promise<ApiResponse<UserDocument>> {
+    const response = await this.cloudinaryService.uploadFile(signature);
+
+    if (!response) {
+      throw new InternalServerErrorException('An unexpected error occured while processing the signature!');
+    }
+
+    const updatedUser = await this.userModel.findByIdAndUpdate(
+      user._id,
+      {
+        $set: {
+          medicalConsent: {
+            signatureUrl: <string>response.secure_url,
+            consentDate: moment().toDate(),
+          },
+        },
+      },
+      { new: true },
+    );
+
+    return {
+      success: true,
+      message: 'Employee medical consent updated successfully!',
+      data: updatedUser!,
+    };
+  }
+
+  async updateUserInsuranceData(profileInsurance: ProfileInsurance): Promise<ApiResponse<UserDocument>> {
+    const response = await this.cloudinaryService.uploadFile(profileInsurance.signature);
+
+    if (!response) {
+      throw new InternalServerErrorException('An unexpected error occured while processing the signature!');
+    }
+
+    const updatedUser = await this.userModel.findByIdAndUpdate(
+      profileInsurance.currentUser._id,
+      {
+        $set: {
+          insuranceData: {
+            insuranceNominees: profileInsurance.insuranceData.insuranceNominees,
+            signatureUrl: <string>response.secure_url,
+          },
+        },
+      },
+      { new: true },
+    );
+
+    return {
+      success: true,
+      message: 'Employee insurance data updated successfully!',
+      data: updatedUser!,
     };
   }
 
@@ -281,7 +496,7 @@ export class UserService {
     return this.userModel.findOne({ email }).exec();
   }
 
-  async getUserToMatchApplicantRecord(applicant: JobApplicant) {
+  async getUserToMatchApplicantRecord(applicant: JobApplicantDocument) {
     return this.userModel.findOne({
       $or: [{ email: applicant.email }, { phone: applicant.phone }, { applicant: applicant._id }],
     });
@@ -314,7 +529,7 @@ export class UserService {
       to: user.email,
       text: 'Complete Your UACN Onboarding Documents',
       subject: 'Complete Your UACN Onboarding Documents',
-      react: OnboardingEmail({ firstName: user.firstName, otp: user.otp, link: '' }),
+      react: OnboardingEmail({ firstName: user.firstName, otp: user.otp, link: USER_ONBOARDING_URL }),
     });
 
     if (!isSentSuccessfully) {

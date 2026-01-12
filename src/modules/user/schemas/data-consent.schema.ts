@@ -4,16 +4,10 @@ import { Document, HydratedDocument } from 'mongoose';
 @Schema({ timestamps: true })
 export class DataConsent extends Document {
   @Prop()
-  name: string;
-
-  @Prop()
   signatureUrl: string;
 
-  @Prop()
-  email: string;
-
-  @Prop()
-  phoneNumber: string;
+  @Prop({ default: Date.now })
+  consentDate: Date;
 }
 
 export type DataConsentDocument = HydratedDocument<DataConsent>;

@@ -1,12 +1,11 @@
 import { Body, Container, Head, Heading, Hr, Html, Img, Link, Preview, Section, Tailwind, Text } from '@react-email/components';
+import { SUPPORT_EMAIL } from '../core/utils/constants';
 
 interface Props {
   firstName: string;
   link: string;
   otp: string;
 }
-
-const SUPPORT_EMAIL = 'hr@uacn.com';
 
 const OnboardingEmail = ({ link, otp, firstName }: Props) => {
   return (
